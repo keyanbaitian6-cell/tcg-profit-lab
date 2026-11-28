@@ -26,8 +26,8 @@ import {
 import {
   BOX_CATALOG,
   BOX_SERIES,
-  PRICE_SOURCES,
   findBoxById,
+  getPriceSource,
   formatMonthDay,
   formatReleaseMonth,
 } from './box-catalog.js';
@@ -134,8 +134,8 @@ export function initSellComparePage(activePageId = 'home') {
       return;
     }
     el.boxPickerNote.innerHTML =
-      `参考相場：フリマ ${formatYen(box.fleaPrice)}（${sourceLink(PRICE_SOURCES.flea)}）／` +
-      `買取 ${formatYen(box.buybackPrice)}（${sourceLink(PRICE_SOURCES.buyback)}・シュリンク付き）。` +
+      `参考相場：フリマ ${formatYen(box.fleaPrice)}（${sourceLink(getPriceSource(box, 'flea'))}）／` +
+      `買取 ${formatYen(box.buybackPrice)}（${sourceLink(getPriceSource(box, 'buyback'))}・シュリンク付き）。` +
       '状態や店舗で変わるため、売る前に最新の価格を確かめてください。';
     el.boxPickerNote.hidden = false;
   }

@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOX_CATALOG, BOX_SERIES, PRICE_SOURCES, findBoxById, formatMonthDay, formatReleaseMonth } from '../js/box-catalog.js';
+import {
+  BOX_CATALOG,
+  BOX_SERIES,
+  PRICE_SOURCES,
+  findBoxById,
+  formatMonthDay,
+  formatReleaseMonth,
+  getPriceSource,
+} from '../js/box-catalog.js';
 
 test('box catalog is in release order with valid, unique entries', () => {
   const seriesIds = new Set(BOX_SERIES.map((s) => s.id));
@@ -30,4 +38,18 @@ test('box catalog helpers', () => {
   assert.equal(findBoxById('nope'), null);
   assert.equal(formatMonthDay('2026-11-08'), '11/8');
   assert.equal(formatReleaseMonth('2023-01-20'), '2023/01');
+});
+
+test('per-box price source overrides keep the base label', () => {
+  const m7 = getPriceSource(findBoxById('m7'), 'flea');
+  assert.equal(m7.label, PRICE_SOURCES.flea.label);
+  assert.equal(m7.asOf, '2026-11-27');
+  assert.equal(getPriceSource(findBoxById('sv2a'), 'flea'), PRICE_SOURCES.flea);
+  for (const box of BOX_CATALOG) {
+    for (const kind of ['flea', 'buyback']) {
+      const src = getPriceSource(box, kind);
+      assert.match(src.asOf, /^\d{4}-\d{2}-\d{2}$/, `${box.name} ${kind}`);
+      assert.ok(src.url.startsWith('https://'), `${box.name} ${kind}`);
+    }
+  }
 });

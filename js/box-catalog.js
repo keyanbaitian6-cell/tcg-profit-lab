@@ -5,6 +5,7 @@
  * - fleaPrice：フリマの取引相場（PRICE BASE「ポケカBOXの相場・値段一覧」。大手フリマの実績を参照した独自調査）
  * - buybackPrice：買取相場・シュリンク付き（トレカの地図「ポケカ未開封ボックス買取相場価格まとめ」）
  * - 相場は日々動くため、更新時は PRICE_SOURCES の asOf と各価格をまとめて書き換える。
+ * - 一覧と別のページ・日付から取った値は、各BOXの fleaSource / buybackSource（asOf・url）で上書きする。
  */
 
 export const PRICE_SOURCES = {
@@ -60,11 +61,27 @@ export const BOX_CATALOG = [
   { id: 'm5', series: 'mega', name: 'アビスアイ', releaseDate: '2026-05-22', fleaPrice: 7000, buybackPrice: 6560 },
   { id: 'm6', series: 'mega', name: 'ストームエメラルダ', releaseDate: '2026-07-31', fleaPrice: 7600, buybackPrice: 6580 },
   { id: 'm6a', series: 'mega', name: '30th CELEBRATION', releaseDate: '2026-09-16', fleaPrice: 17900, buybackPrice: 15360 },
-  { id: 'm7', series: 'mega', name: 'ハドウシーカー', releaseDate: '2026-11-27', fleaPrice: 6700, buybackPrice: 6475 },
+  {
+    id: 'm7',
+    series: 'mega',
+    name: 'ハドウシーカー',
+    releaseDate: '2026-11-27',
+    fleaPrice: 6700,
+    buybackPrice: 6475,
+    // 一覧に未掲載のため個別ページの値（日付が一覧と異なる）
+    fleaSource: { asOf: '2026-11-27', url: 'https://price-base.com/useful/hadouseeker-box-market' },
+  },
 ];
 
 export function findBoxById(id) {
   return BOX_CATALOG.find((box) => box.id === id) || null;
+}
+
+/** そのBOXの価格の出典（kind: 'flea' | 'buyback'）。BOX個別の上書きがあれば優先 */
+export function getPriceSource(box, kind) {
+  const base = PRICE_SOURCES[kind];
+  const override = box && box[`${kind}Source`];
+  return override ? { ...base, ...override } : base;
 }
 
 /** '2026-11-28' → '11/28' */
