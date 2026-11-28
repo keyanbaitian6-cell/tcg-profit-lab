@@ -28,7 +28,6 @@ export const MARKET_INDEX_URL =
 
 export const MARKET_PAGE_URL = 'https://keyanbaitian6-cell.github.io/pokeca-price-compare/market/';
 
-const UNDATED_SORT_KEY = '9999-99-99';
 
 function toPositiveInt(value) {
   const n = Number(value);
@@ -40,7 +39,7 @@ function isIsoDate(value) {
 }
 
 /**
- * 公開JSONを、プルダウン用に「シリーズ（古い順）→ BOX（発売日の古い順）」へ整える
+ * 公開JSONを、プルダウン用に「シリーズ（新しい順）→ BOX（発売日の新しい順）」へ整える
  * 価格のないBOX・名前のないBOXは除く
  */
 export function normalizeMarketIndex(json) {
@@ -70,16 +69,23 @@ export function normalizeMarketIndex(json) {
     });
   }
 
-  const sortKey = (box) => box.releaseDate || UNDATED_SORT_KEY;
-  boxes.sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || a.setCode.localeCompare(b.setCode) || a.name.localeCompare(b.name, 'ja'));
+  // 新しい順（発売日の降順）。発売日のないBOXは最後。同じ日は弾番号順
+  const byDateDesc = (a, b) => {
+    if (Boolean(a) !== Boolean(b)) return a ? -1 : 1;
+    return b.localeCompare(a);
+  };
+  boxes.sort(
+    (a, b) =>
+      byDateDesc(a.releaseDate, b.releaseDate) || a.setCode.localeCompare(b.setCode) || a.name.localeCompare(b.name, 'ja')
+  );
 
-  // シリーズは、そのシリーズで最初に発売されたBOXの日付順（発売日のないシリーズは最後）
+  // シリーズも、そのシリーズでいちばん新しいBOXの発売日が新しい順（発売日のないシリーズは最後）
   const groupMap = new Map();
   for (const box of boxes) {
-    if (!groupMap.has(box.series)) groupMap.set(box.series, { label: box.series, firstDate: sortKey(box), boxes: [] });
+    if (!groupMap.has(box.series)) groupMap.set(box.series, { label: box.series, latestDate: box.releaseDate, boxes: [] });
     groupMap.get(box.series).boxes.push(box);
   }
-  const groups = [...groupMap.values()].sort((a, b) => a.firstDate.localeCompare(b.firstDate));
+  const groups = [...groupMap.values()].sort((a, b) => byDateDesc(a.latestDate, b.latestDate));
 
   return {
     asOf: isIsoDate(json.as_of_date) ? json.as_of_date : '',

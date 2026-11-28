@@ -26,21 +26,22 @@ const sample = {
   ],
 };
 
-test('normalizeMarketIndex groups series by first release and sorts boxes by release date', () => {
+test('normalizeMarketIndex lists series and boxes newest first, undated last', () => {
   const data = normalizeMarketIndex(sample);
   assert.equal(data.asOf, '2026-11-27');
   assert.deepEqual(
     data.groups.map((g) => g.label),
-    ['SV', 'MEGA', '旧裏・その他']
+    ['MEGA', 'SV', '旧裏・その他']
   );
   assert.deepEqual(
     data.groups[0].boxes.map((b) => b.name),
-    ['スカーレットex', 'バイオレットex'] // 同日発売は弾番号順（SV1S → SV1V）
+    ['ハドウシーカー', 'メガブレイブ']
   );
   assert.deepEqual(
     data.groups[1].boxes.map((b) => b.name),
-    ['メガブレイブ', 'ハドウシーカー']
+    ['スカーレットex', 'バイオレットex'] // 同日発売は弾番号順（SV1S → SV1V）
   );
+  assert.equal(data.boxes[data.boxes.length - 1].name, '日付なし');
   const scarlet = data.boxes.find((b) => b.id === 'スカーレットex');
   assert.equal(scarlet.buybackHigh, 13500);
   assert.equal(scarlet.buybackMedian, 13400);
