@@ -1,0 +1,11 @@
+{
+  "name": "tcg-profit-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/calculators.test.js",
+    "dev": "node scripts/serve.mjs 8080",
+    "update-url": "node scripts/update-site-url.mjs"
+  }
+}
