@@ -76,7 +76,12 @@ Gemini・Codex・Claudeが、担当範囲、作業結果、次に必要な対応
 
 ### 2026-11-28｜Claude｜BOXの買取相場を運営者の価格表から毎日反映
 
-- 状態：実装とローカル確認は完了。未コミット・未公開。基準は `main` の `803a2d8`。
+- 状態：完了・公開済み。基準は `main` の `803a2d8`、成果はコミット `36d74e4`。
+  - デプロイ（Actions run 46145336454）は成功した。
+  - 公開版の `sell-compare.html` で次の3点を確かめた。
+    - 137種の一覧を読み込めている。
+    - メガブレイブを選ぶと、買取 7,000円・フリマ 8,500円が入る。
+    - ページにPRICE BASEのデータが残っていない。
 - 変更内容：
   - プルダウンのBOX一覧と買取額を、運営者が毎日自動更新している相場表の公開JSONから読むようにした。これで手作業の更新はいらなくなる。 [js/box-catalog.js](js/box-catalog.js)
     - JSONの場所は `pokeca-price-compare/market/data/market_index.json`。同じ github.io ドメインで、CORS は `*`。
