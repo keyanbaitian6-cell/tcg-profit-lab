@@ -4,11 +4,24 @@
  * - 運営者が毎日自動更新している「ポケカ相場インデックス」（pokeca-price-compare）の公開JSONを読み込む。
  * - 価格はすべてシュリンク付きの買取価格（複数の買取店の最高値・中央値。店舗名は匿名）。
  * - フリマの相場は持たない（公開APIがなく、他社サイトの価格の転載・自動取得は規約上できないため）。
- *   運営方針として、フリマ価格は「買取最高値の1割増し」を参考価格として入れる（2026-11-28 決定）。
+ *   運営方針として、フリマ価格は「買取最高値の5〜15%増し」を参考価格として入れる（2026-11-28 決定）。
+ *   上乗せ率はBOXごとに振り分ける。BOXのIDから決めるので、同じBOXなら何度開いても同じ率になる。
  */
 
-/** フリマ参考価格 = 買取最高値 × この倍率（100円単位に四捨五入） */
-export const FLEA_REFERENCE_RATE = 1.1;
+/** フリマ参考価格の上乗せ率（%）の範囲 */
+export const FLEA_MARKUP_MIN_PCT = 5;
+export const FLEA_MARKUP_MAX_PCT = 15;
+
+/** BOXのIDから上乗せ率（5〜15の整数%）を決める（FNV-1a ハッシュ） */
+export function fleaMarkupPctFor(boxId) {
+  let hash = 0x811c9dc5;
+  for (const ch of String(boxId)) {
+    hash ^= ch.codePointAt(0);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  const span = FLEA_MARKUP_MAX_PCT - FLEA_MARKUP_MIN_PCT + 1;
+  return FLEA_MARKUP_MIN_PCT + (hash % span);
+}
 
 export const MARKET_INDEX_URL =
   'https://keyanbaitian6-cell.github.io/pokeca-price-compare/market/data/market_index.json';
@@ -95,8 +108,10 @@ export function formatReleaseMonth(isoDate) {
   return `${y}/${m}`;
 }
 
-/** 買取最高値からフリマ参考価格を出す（買取価格の1割増し、100円単位に四捨五入） */
-export function estimateFleaReferencePrice(buybackPrice) {
+/** 買取最高値からフリマ参考価格を出す（markupPct% 増し、100円単位に四捨五入） */
+export function estimateFleaReferencePrice(buybackPrice, markupPct) {
   const n = Number(buybackPrice);
-  return Number.isFinite(n) && n > 0 ? Math.round((n * FLEA_REFERENCE_RATE) / 100) * 100 : 0;
+  const pct = Number(markupPct);
+  if (!Number.isFinite(n) || n <= 0 || !Number.isFinite(pct)) return 0;
+  return Math.round((n * (100 + pct)) / 100 / 100) * 100;
 }

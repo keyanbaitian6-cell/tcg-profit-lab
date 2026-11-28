@@ -6,7 +6,9 @@ import {
   loadMarketIndex,
   formatMonthDay,
   formatReleaseMonth,
-  FLEA_REFERENCE_RATE,
+  FLEA_MARKUP_MIN_PCT,
+  FLEA_MARKUP_MAX_PCT,
+  fleaMarkupPctFor,
   estimateFleaReferencePrice,
 } from '../js/box-catalog.js';
 
@@ -69,12 +71,25 @@ test('formatting helpers', () => {
   assert.equal(formatReleaseMonth(''), '');
 });
 
-test('flea reference price is buyback high +10%, rounded to 100 yen', () => {
-  assert.equal(FLEA_REFERENCE_RATE, 1.1);
-  assert.equal(estimateFleaReferencePrice(7000), 7700);
-  assert.equal(estimateFleaReferencePrice(6475), 7100); // 7,122.5 → 7,100
-  assert.equal(estimateFleaReferencePrice(45000), 49500);
-  assert.equal(estimateFleaReferencePrice(6550), 7200); // 7,205 → 7,200
-  assert.equal(estimateFleaReferencePrice(0), 0);
-  assert.equal(estimateFleaReferencePrice('x'), 0);
+test('flea reference price adds the given markup %, rounded to 100 yen', () => {
+  assert.equal(estimateFleaReferencePrice(7000, 10), 7700);
+  assert.equal(estimateFleaReferencePrice(6475, 10), 7100); // 7,122.5 → 7,100
+  assert.equal(estimateFleaReferencePrice(45000, 15), 51800); // 51,750 → 51,800
+  assert.equal(estimateFleaReferencePrice(7000, 5), 7400); // 7,350 → 7,400
+  assert.equal(estimateFleaReferencePrice(0, 10), 0);
+  assert.equal(estimateFleaReferencePrice('x', 10), 0);
+});
+
+test('markup % is a stable integer between 5 and 15 and spreads across boxes', () => {
+  assert.equal(FLEA_MARKUP_MIN_PCT, 5);
+  assert.equal(FLEA_MARKUP_MAX_PCT, 15);
+  const ids = ['ハドウシーカー', 'メガブレイブ', 'ポケモンカード151', '30th CELEBRATION', 'スカーレットex', 'バイオレットex', 'インフェルノX', 'アビスアイ', 'ムニキスゼロ', 'ニンジャスピナー'];
+  const seen = new Set();
+  for (const id of ids) {
+    const pct = fleaMarkupPctFor(id);
+    assert.ok(Number.isInteger(pct) && pct >= 5 && pct <= 15, `${id}: ${pct}`);
+    assert.equal(fleaMarkupPctFor(id), pct, 'same id must give the same %');
+    seen.add(pct);
+  }
+  assert.ok(seen.size >= 4, `markups should vary across boxes (got ${[...seen]})`);
 });

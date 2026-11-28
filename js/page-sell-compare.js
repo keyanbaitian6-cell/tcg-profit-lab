@@ -29,6 +29,7 @@ import {
   formatMonthDay,
   formatReleaseMonth,
   estimateFleaReferencePrice,
+  fleaMarkupPctFor,
 } from './box-catalog.js';
 
 const STORAGE_KEY = 'tcg_profit_lab_sell_v2';
@@ -153,8 +154,13 @@ export function initSellComparePage(activePageId = 'home') {
       `買取（シュリンク付き）：最高値 ${formatYen(box.buybackHigh)}・中央値 ${formatYen(box.buybackMedian)}` +
       `（${[stores, asOf].filter(Boolean).join('・')}、<a href="${escapeHtml(MARKET_PAGE_URL)}" target="_blank" rel="noopener">毎日更新の相場表</a>）。` +
       (box.conditionInferred ? '一部の店舗は状態の表記がなく、シュリンク付きとみなしています。' : '') +
-      `フリマ価格（参考価格）は、買取最高値の1割増し（${formatYen(estimateFleaReferencePrice(box.buybackHigh))}）を目安として入れています。実際に出品する価格に書き換えてください。`;
+      `フリマ価格（参考価格）は、買取最高値の${fleaMarkupPctFor(box.id)}%増し（${formatYen(fleaReferenceFor(box))}）を目安として入れています。実際に出品する価格に書き換えてください。`;
     el.boxPickerNote.hidden = false;
+  }
+
+  /** そのBOXのフリマ参考価格（買取最高値のBOXごとの上乗せ率増し） */
+  function fleaReferenceFor(box) {
+    return estimateFleaReferencePrice(box.buybackHigh, fleaMarkupPctFor(box.id));
   }
 
   /** フリマ価格の欄に「（参考価格）」を出すか */
@@ -171,7 +177,7 @@ export function initSellComparePage(activePageId = 'home') {
       setFleaReferenceTag(false);
       return;
     }
-    const reference = estimateFleaReferencePrice(box.buybackHigh);
+    const reference = fleaReferenceFor(box);
     if (fillPrices) {
       el.buybackPrice.value = String(box.buybackHigh);
       if (reference) el.fleaPrice.value = String(reference);
