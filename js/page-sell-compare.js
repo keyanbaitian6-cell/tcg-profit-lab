@@ -24,12 +24,11 @@ import {
   loadJsonState,
 } from './common.js';
 import {
-  BOX_CATALOG,
-  BOX_SERIES,
-  findBoxById,
-  getPriceSource,
+  MARKET_PAGE_URL,
+  loadMarketIndex,
   formatMonthDay,
   formatReleaseMonth,
+  roundUpTo100,
 } from './box-catalog.js';
 
 const STORAGE_KEY = 'tcg_profit_lab_sell_v2';
@@ -108,22 +107,36 @@ export function initSellComparePage(activePageId = 'home') {
     (s) => `<option value="${s.id}">${escapeHtml(s.label)}</option>`
   ).join('');
 
-  if (el.boxPicker) {
-    el.boxPicker.innerHTML =
-      '<option value="">選ばない（価格を手入力）</option>' +
-      BOX_SERIES.map((series) => {
-        const options = BOX_CATALOG.filter((box) => box.series === series.id)
-          .map(
-            (box) =>
-              `<option value="${escapeHtml(box.id)}">${formatReleaseMonth(box.releaseDate)}　${escapeHtml(box.name)}</option>`
-          )
-          .join('');
-        return `<optgroup label="${escapeHtml(series.label)}">${options}</optgroup>`;
-      }).join('');
+  // 買取相場（運営者の自動更新価格表）。読み込みが終わるまでプルダウンは使えない
+  let market = null;
+  let pendingBoxId = '';
+
+  function setBoxPickerMessage(text) {
+    if (!el.boxPicker) return;
+    el.boxPicker.innerHTML = `<option value="">${escapeHtml(text)}</option>`;
+    el.boxPicker.disabled = true;
   }
 
-  function sourceLink(src) {
-    return `<a href="${escapeHtml(src.url)}" target="_blank" rel="noopener">${escapeHtml(src.label)}</a> ${formatMonthDay(src.asOf)}時点`;
+  function renderBoxOptions() {
+    if (!el.boxPicker || !market) return;
+    el.boxPicker.innerHTML =
+      '<option value="">選ばない（価格を手入力）</option>' +
+      market.groups
+        .map((group) => {
+          const options = group.boxes
+            .map((box) => {
+              const month = formatReleaseMonth(box.releaseDate);
+              return `<option value="${escapeHtml(box.id)}">${month ? `${month}　` : ''}${escapeHtml(box.name)}</option>`;
+            })
+            .join('');
+          return `<optgroup label="${escapeHtml(group.label)}">${options}</optgroup>`;
+        })
+        .join('');
+    el.boxPicker.disabled = false;
+  }
+
+  function findMarketBox(id) {
+    return (market && id && market.boxes.find((box) => box.id === id)) || null;
   }
 
   function renderBoxNote(box) {
@@ -133,22 +146,26 @@ export function initSellComparePage(activePageId = 'home') {
       el.boxPickerNote.innerHTML = '';
       return;
     }
+    const asOf = market.asOf ? `${formatMonthDay(market.asOf)}時点` : '';
+    const stores = box.storeCount ? `${box.storeCount}店中` : '';
     el.boxPickerNote.innerHTML =
-      `参考相場：フリマ ${formatYen(box.fleaPrice)}（${sourceLink(getPriceSource(box, 'flea'))}）／` +
-      `買取 ${formatYen(box.buybackPrice)}（${sourceLink(getPriceSource(box, 'buyback'))}・シュリンク付き）。` +
-      '状態や店舗で変わるため、売る前に最新の価格を確かめてください。';
+      `買取（シュリンク付き）：最高値 ${formatYen(box.buybackHigh)}・中央値 ${formatYen(box.buybackMedian)}` +
+      `（${[stores, asOf].filter(Boolean).join('・')}、<a href="${escapeHtml(MARKET_PAGE_URL)}" target="_blank" rel="noopener">毎日更新の相場表</a>）。` +
+      (box.conditionInferred ? '一部の店舗は状態の表記がなく、シュリンク付きとみなしています。' : '') +
+      'フリマ価格には、買取最高値と手取りが同じになる価格（損益分岐）を入れています。実際に出品する価格に書き換えてください。';
     el.boxPickerNote.hidden = false;
   }
 
-  /** プルダウンで選んだBOXの参考相場を入力欄へ反映（id が空なら選択解除のみ） */
+  /** プルダウンで選んだBOXを反映（fillPrices=false は表示だけ。id が空なら選択解除） */
   function selectBox(id, fillPrices = true) {
-    const box = findBoxById(id);
-    if (el.boxPicker) el.boxPicker.value = box ? box.id : '';
+    const box = findMarketBox(id);
+    if (el.boxPicker && !el.boxPicker.disabled) el.boxPicker.value = box ? box.id : '';
     renderBoxNote(box);
     if (box && fillPrices) {
-      el.fleaPrice.value = String(box.fleaPrice);
-      el.buybackPrice.value = String(box.buybackPrice);
+      el.buybackPrice.value = String(box.buybackHigh);
       if (el.itemName) el.itemName.value = `${box.name} BOX`;
+      const breakEven = roundUpTo100(calculateSellComparison(buildCalcInput()).breakEvenFleaPriceRaw);
+      if (breakEven) el.fleaPrice.value = String(breakEven);
     }
   }
 
@@ -162,7 +179,10 @@ export function initSellComparePage(activePageId = 'home') {
       btn.classList.toggle('is-active', btn.dataset.itemPreset === presetKey);
     });
     if (el.boxPickerWrap) el.boxPickerWrap.hidden = presetKey !== 'box';
-    if (presetKey !== 'box' || overwritePrices) selectBox('', false);
+    if (presetKey !== 'box' || overwritePrices) {
+      pendingBoxId = '';
+      selectBox('', false);
+    }
     el.shippingPreset.value = preset.shippingPreset;
     el.shippingCost.value = String(preset.shippingCost);
     el.packingCost.value = String(preset.packingCost);
@@ -213,7 +233,7 @@ export function initSellComparePage(activePageId = 'home') {
       if (el.purchaseCost) el.purchaseCost.value = String(saved.purchaseCost ?? 0);
       el.effortCost.value = String(saved.effortCost ?? 0);
       if (el.itemName) el.itemName.value = saved.itemName || '';
-      if (currentItemPreset === 'box' && saved.boxId) selectBox(saved.boxId, false);
+      if (currentItemPreset === 'box' && saved.boxId) pendingBoxId = saved.boxId;
       return;
     }
 
@@ -239,8 +259,26 @@ export function initSellComparePage(activePageId = 'home') {
       purchaseCost: el.purchaseCost ? Number(el.purchaseCost.value) || 0 : 0,
       effortCost: Number(el.effortCost.value) || 0,
       itemName: el.itemName ? el.itemName.value : '',
-      boxId: el.boxPicker ? el.boxPicker.value : '',
+      boxId: el.boxPicker && !el.boxPicker.disabled ? el.boxPicker.value : pendingBoxId,
     });
+  }
+
+  /** 画面の入力値から計算エンジンへの入力を組み立てる */
+  function buildCalcInput() {
+    const selectedPlatform = getSelectedPlatform();
+    const feeRatePct = Math.max(0, Math.min(95, Number(el.feeRate.value) || 0));
+    return {
+      fleaPrice: el.fleaPrice.value,
+      platformFeeRate: feeRatePct / 100,
+      shippingCost: el.shippingCost.value,
+      packingCost: el.packingCost.value,
+      includeWithdrawalFee: el.includeWithdrawalFee ? el.includeWithdrawalFee.checked : false,
+      withdrawalFee: selectedPlatform ? selectedPlatform.withdrawalFee : 200,
+      buybackPrice: el.buybackPrice.value,
+      buybackCost: el.buybackCost.value,
+      purchaseCost: el.purchaseCost ? el.purchaseCost.value : 0,
+      effortCost: Number(el.effortCost.value) || 0,
+    };
   }
 
   function update() {
@@ -248,25 +286,13 @@ export function initSellComparePage(activePageId = 'home') {
     const platformName = selectedPlatform ? selectedPlatform.name : 'フリマ';
     const feeRatePct = Math.max(0, Math.min(95, Number(el.feeRate.value) || 0));
     const includeWithdrawal = el.includeWithdrawalFee ? el.includeWithdrawalFee.checked : false;
-    const withdrawalFee = selectedPlatform ? selectedPlatform.withdrawalFee : 200;
     const effort = Number(el.effortCost.value) || 0;
 
     if (el.effortCostLabel) {
       el.effortCostLabel.textContent = effort > 0 ? `${formatYen(effort)}（手間考慮）` : '0円（純粋な手取り比較）';
     }
 
-    const res = calculateSellComparison({
-      fleaPrice: el.fleaPrice.value,
-      platformFeeRate: feeRatePct / 100,
-      shippingCost: el.shippingCost.value,
-      packingCost: el.packingCost.value,
-      includeWithdrawalFee: includeWithdrawal,
-      withdrawalFee,
-      buybackPrice: el.buybackPrice.value,
-      buybackCost: el.buybackCost.value,
-      purchaseCost: el.purchaseCost ? el.purchaseCost.value : 0,
-      effortCost: effort,
-    });
+    const res = calculateSellComparison(buildCalcInput());
 
     // 詳細アコーディオンの1行サマリー更新
     if (el.settingsSummary) {
@@ -569,8 +595,23 @@ export function initSellComparePage(activePageId = 'home') {
     el.copyBtn.addEventListener('click', () => copyTextWithToast(lastSummaryText, el.copyToast));
   }
 
+  setBoxPickerMessage('相場を読み込み中…');
   restoreInitialState();
   update();
+
+  if (el.boxPicker) {
+    loadMarketIndex()
+      .then((data) => {
+        market = data;
+        renderBoxOptions();
+        // 前回選んでいたBOXは表示だけ戻す（入力済みの価格は上書きしない）
+        if (pendingBoxId && currentItemPreset === 'box') selectBox(pendingBoxId, false);
+        pendingBoxId = '';
+      })
+      .catch(() => {
+        setBoxPickerMessage('相場を読み込めませんでした（価格は手入力）');
+      });
+  }
 
   bindStickyMobileBar({
     targetEl: el.verdictCard,

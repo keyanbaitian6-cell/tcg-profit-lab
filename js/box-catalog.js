@@ -1,87 +1,82 @@
 /**
- * 未開封BOXの参考相場カタログ（売却比較のプルダウン用）
+ * 未開封BOXの買取相場（売却比較のプルダウン用）
  * ============================================================
- * - 並びは発売日の古い順（同日発売はパック番号順）。プルダウンもこの順で表示する。
- * - fleaPrice：フリマの取引相場（PRICE BASE「ポケカBOXの相場・値段一覧」。大手フリマの実績を参照した独自調査）
- * - buybackPrice：買取相場・シュリンク付き（トレカの地図「ポケカ未開封ボックス買取相場価格まとめ」）
- * - 相場は日々動くため、更新時は PRICE_SOURCES の asOf と各価格をまとめて書き換える。
- * - 一覧と別のページ・日付から取った値は、各BOXの fleaSource / buybackSource（asOf・url）で上書きする。
+ * - 運営者が毎日自動更新している「ポケカ相場インデックス」（pokeca-price-compare）の公開JSONを読み込む。
+ * - 価格はすべてシュリンク付きの買取価格（複数の買取店の最高値・中央値。店舗名は匿名）。
+ * - フリマの相場は持たない（公開APIがなく、他社サイトの価格の転載・自動取得は規約上できないため）。
+ *   フリマ価格の欄には、買取最高値と手取りが同じになる「損益分岐の価格」を入れる（page-sell-compare.js）。
  */
 
-export const PRICE_SOURCES = {
-  flea: {
-    label: 'PRICE BASE',
-    asOf: '2026-11-28',
-    url: 'https://price-base.com/useful/pokacabox-kaitorilist',
-  },
-  buyback: {
-    label: 'トレカの地図',
-    asOf: '2026-11-27',
-    url: 'https://torecamap.co.jp/column/pokeca-box-kaitori/',
-  },
-};
+export const MARKET_INDEX_URL =
+  'https://keyanbaitian6-cell.github.io/pokeca-price-compare/market/data/market_index.json';
 
-export const BOX_SERIES = [
-  { id: 'sv', label: 'スカーレット&バイオレット' },
-  { id: 'mega', label: 'MEGA' },
-];
+export const MARKET_PAGE_URL = 'https://keyanbaitian6-cell.github.io/pokeca-price-compare/market/';
 
-export const BOX_CATALOG = [
-  { id: 'sv1s', series: 'sv', name: 'スカーレットex', releaseDate: '2023-01-20', fleaPrice: 10500, buybackPrice: 12825 },
-  { id: 'sv1v', series: 'sv', name: 'バイオレットex', releaseDate: '2023-01-20', fleaPrice: 9000, buybackPrice: 9250 },
-  { id: 'sv1a', series: 'sv', name: 'トリプレットビート', releaseDate: '2023-03-10', fleaPrice: 16000, buybackPrice: 16950 },
-  { id: 'sv2p', series: 'sv', name: 'スノーハザード', releaseDate: '2023-04-14', fleaPrice: 10000, buybackPrice: 10025 },
-  { id: 'sv2d', series: 'sv', name: 'クレイバースト', releaseDate: '2023-04-14', fleaPrice: 10000, buybackPrice: 9725 },
-  { id: 'sv2a', series: 'sv', name: 'ポケモンカード151', releaseDate: '2023-06-16', fleaPrice: 47000, buybackPrice: 37600 },
-  { id: 'sv3', series: 'sv', name: '黒炎の支配者', releaseDate: '2023-07-28', fleaPrice: 17000, buybackPrice: 16240 },
-  { id: 'sv3a', series: 'sv', name: 'レイジングサーフ', releaseDate: '2023-09-22', fleaPrice: 14000, buybackPrice: 13700 },
-  { id: 'sv4k', series: 'sv', name: '古代の咆哮', releaseDate: '2023-10-27', fleaPrice: 10000, buybackPrice: 9400 },
-  { id: 'sv4m', series: 'sv', name: '未来の一閃', releaseDate: '2023-10-27', fleaPrice: 9000, buybackPrice: 8680 },
-  { id: 'sv4a', series: 'sv', name: 'シャイニートレジャーex', releaseDate: '2023-12-01', fleaPrice: 15000, buybackPrice: 13020 },
-  { id: 'sv5k', series: 'sv', name: 'ワイルドフォース', releaseDate: '2024-01-26', fleaPrice: 10000, buybackPrice: 10180 },
-  { id: 'sv5m', series: 'sv', name: 'サイバージャッジ', releaseDate: '2024-01-26', fleaPrice: 9000, buybackPrice: 9360 },
-  { id: 'sv5a', series: 'sv', name: 'クリムゾンヘイズ', releaseDate: '2024-03-22', fleaPrice: 11500, buybackPrice: 10860 },
-  { id: 'sv6', series: 'sv', name: '変幻の仮面', releaseDate: '2024-04-26', fleaPrice: 11000, buybackPrice: 10100 },
-  { id: 'sv6a', series: 'sv', name: 'ナイトワンダラー', releaseDate: '2024-06-07', fleaPrice: 11000, buybackPrice: 10140 },
-  { id: 'sv7', series: 'sv', name: 'ステラミラクル', releaseDate: '2024-07-19', fleaPrice: 10000, buybackPrice: 10625 },
-  { id: 'sv7a', series: 'sv', name: '楽園ドラゴーナ', releaseDate: '2024-09-13', fleaPrice: 14000, buybackPrice: 13880 },
-  { id: 'sv8', series: 'sv', name: '超電ブレイカー', releaseDate: '2024-10-18', fleaPrice: 27500, buybackPrice: 23920 },
-  { id: 'sv8a', series: 'sv', name: 'テラスタルフェスex', releaseDate: '2024-12-06', fleaPrice: 18000, buybackPrice: 14140 },
-  { id: 'sv9', series: 'sv', name: 'バトルパートナーズ', releaseDate: '2025-01-24', fleaPrice: 9000, buybackPrice: 8760 },
-  { id: 'sv9a', series: 'sv', name: '熱風のアリーナ', releaseDate: '2025-03-14', fleaPrice: 16000, buybackPrice: 15700 },
-  { id: 'sv10', series: 'sv', name: 'ロケット団の栄光', releaseDate: '2025-04-18', fleaPrice: 22500, buybackPrice: 18900 },
-  { id: 'sv11b', series: 'sv', name: 'ブラックボルト', releaseDate: '2025-06-06', fleaPrice: 21000, buybackPrice: 19820 },
-  { id: 'sv11w', series: 'sv', name: 'ホワイトフレア', releaseDate: '2025-06-06', fleaPrice: 21000, buybackPrice: 19400 },
-  { id: 'm1l', series: 'mega', name: 'メガブレイブ', releaseDate: '2025-08-01', fleaPrice: 7600, buybackPrice: 6600 },
-  { id: 'm1s', series: 'mega', name: 'メガシンフォニア', releaseDate: '2025-08-01', fleaPrice: 7400, buybackPrice: 6440 },
-  { id: 'm2', series: 'mega', name: 'インフェルノX', releaseDate: '2025-09-26', fleaPrice: 16700, buybackPrice: 14300 },
-  { id: 'm2a', series: 'mega', name: 'MEGAドリームex', releaseDate: '2025-11-28', fleaPrice: 11200, buybackPrice: 10360 },
-  { id: 'm3', series: 'mega', name: 'ムニキスゼロ', releaseDate: '2026-01-23', fleaPrice: 8400, buybackPrice: 6920 },
-  { id: 'm4', series: 'mega', name: 'ニンジャスピナー', releaseDate: '2026-03-13', fleaPrice: 7900, buybackPrice: 7360 },
-  { id: 'm5', series: 'mega', name: 'アビスアイ', releaseDate: '2026-05-22', fleaPrice: 7000, buybackPrice: 6560 },
-  { id: 'm6', series: 'mega', name: 'ストームエメラルダ', releaseDate: '2026-07-31', fleaPrice: 7600, buybackPrice: 6580 },
-  { id: 'm6a', series: 'mega', name: '30th CELEBRATION', releaseDate: '2026-09-16', fleaPrice: 17900, buybackPrice: 15360 },
-  {
-    id: 'm7',
-    series: 'mega',
-    name: 'ハドウシーカー',
-    releaseDate: '2026-11-27',
-    fleaPrice: 6700,
-    buybackPrice: 6475,
-    // 一覧に未掲載のため個別ページの値（日付が一覧と異なる）
-    fleaSource: { asOf: '2026-11-27', url: 'https://price-base.com/useful/hadouseeker-box-market' },
-  },
-];
+const UNDATED_SORT_KEY = '9999-99-99';
 
-export function findBoxById(id) {
-  return BOX_CATALOG.find((box) => box.id === id) || null;
+function toPositiveInt(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
 }
 
-/** そのBOXの価格の出典（kind: 'flea' | 'buyback'）。BOX個別の上書きがあれば優先 */
-export function getPriceSource(box, kind) {
-  const base = PRICE_SOURCES[kind];
-  const override = box && box[`${kind}Source`];
-  return override ? { ...base, ...override } : base;
+function isIsoDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+/**
+ * 公開JSONを、プルダウン用に「シリーズ（古い順）→ BOX（発売日の古い順）」へ整える
+ * 価格のないBOX・名前のないBOXは除く
+ */
+export function normalizeMarketIndex(json) {
+  if (!json || !Array.isArray(json.items)) {
+    throw new Error('相場データの形式が想定と異なります');
+  }
+
+  const boxes = [];
+  const seen = new Set();
+  for (const item of json.items) {
+    const name = typeof item.name === 'string' ? item.name.trim() : '';
+    const buybackHigh = toPositiveInt(item.high_yen);
+    if (!name || !buybackHigh) continue;
+    const id = String(item.id || name);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    boxes.push({
+      id,
+      name,
+      series: typeof item.series === 'string' && item.series.trim() ? item.series.trim() : 'その他',
+      setCode: typeof item.set_code === 'string' ? item.set_code : '',
+      releaseDate: isIsoDate(item.release_date) ? item.release_date : '',
+      buybackHigh,
+      buybackMedian: toPositiveInt(item.median_yen) || buybackHigh,
+      storeCount: toPositiveInt(item.store_count),
+      conditionInferred: Boolean(item.condition_inferred),
+    });
+  }
+
+  const sortKey = (box) => box.releaseDate || UNDATED_SORT_KEY;
+  boxes.sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || a.setCode.localeCompare(b.setCode) || a.name.localeCompare(b.name, 'ja'));
+
+  // シリーズは、そのシリーズで最初に発売されたBOXの日付順（発売日のないシリーズは最後）
+  const groupMap = new Map();
+  for (const box of boxes) {
+    if (!groupMap.has(box.series)) groupMap.set(box.series, { label: box.series, firstDate: sortKey(box), boxes: [] });
+    groupMap.get(box.series).boxes.push(box);
+  }
+  const groups = [...groupMap.values()].sort((a, b) => a.firstDate.localeCompare(b.firstDate));
+
+  return {
+    asOf: isIsoDate(json.as_of_date) ? json.as_of_date : '',
+    groups: groups.map(({ label, boxes: list }) => ({ label, boxes: list })),
+    boxes,
+  };
+}
+
+/** 公開JSONを取得して整える（失敗時は例外） */
+export async function loadMarketIndex(fetchImpl = globalThis.fetch) {
+  const res = await fetchImpl(MARKET_INDEX_URL, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`相場データを取得できませんでした（${res.status}）`);
+  return normalizeMarketIndex(await res.json());
 }
 
 /** '2026-11-28' → '11/28' */
@@ -90,8 +85,15 @@ export function formatMonthDay(isoDate) {
   return `${Number(m)}/${Number(d)}`;
 }
 
-/** '2023-01-20' → '2023/01' */
+/** '2023-01-20' → '2023/01'（日付なしは空文字） */
 export function formatReleaseMonth(isoDate) {
-  const [y, m] = String(isoDate).split('-');
+  if (!isIsoDate(isoDate)) return '';
+  const [y, m] = isoDate.split('-');
   return `${y}/${m}`;
+}
+
+/** 損益分岐の価格を100円単位で切り上げ（フリマ価格の初期値に使う） */
+export function roundUpTo100(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.ceil(n / 100) * 100 : 0;
 }
