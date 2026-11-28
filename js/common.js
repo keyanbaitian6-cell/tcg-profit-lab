@@ -6,6 +6,7 @@ import {
   ADSENSE_CONFIG,
   hasActiveAffiliateLinks,
   getActiveOffers,
+  getTrackingPixelUrl,
 } from './monetization.js';
 
 export function formatYen(value, { signed = false } = {}) {
@@ -159,9 +160,13 @@ export function renderContextualRecommendation(container, { category, title, fal
           <h4>${escapeHtml(offer.title)} <span class="badge badge-gold">${escapeHtml(offer.badge)}</span></h4>
           <p>${escapeHtml(offer.description)}</p>
         </div>
-        <a class="btn btn-primary btn-sm" href="${escapeHtml(offer.url)}" target="_blank" rel="sponsored noopener noreferrer">
+        <a class="btn btn-primary btn-sm" href="${escapeHtml(offer.url)}" target="_blank" rel="sponsored nofollow noopener">
           ${escapeHtml(offer.ctaText)} ↗
-        </a>
+        </a>${
+          getTrackingPixelUrl(offer)
+            ? `<img class="aff-pixel" src="${escapeHtml(getTrackingPixelUrl(offer))}" width="1" height="1" alt="" border="0">`
+            : ''
+        }
       </div>`
       )
       .join('');

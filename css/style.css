@@ -1082,7 +1082,18 @@ table.data-table {
   gap: 10px;
 }
 
+/* ASP計測用1x1画像：レイアウトに影響させない（display:none だと計測されないため使わない） */
+.aff-pixel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .rec-item {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;

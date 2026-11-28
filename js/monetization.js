@@ -19,7 +19,7 @@ export const SITE_CONFIG = {
   operatorName: 'トレカ損益ラボ運営',
   xHandle: '', // 例: '@your_x_handle'（設定するとフッターとシェア文に反映）
   contactUrl: '', // 例: 'https://forms.gle/xxxxx'（GoogleフォームやXプロフィールURL）
-  lastUpdated: '2026-11-26',
+  lastUpdated: '2026-11-28',
 };
 
 export const ADSENSE_CONFIG = {
@@ -38,24 +38,31 @@ export const ADSENSE_CONFIG = {
  * 最も成約率の高いカテゴリのカードを自動表示します。
  *
  * url が空文字（''）の間はアフィリエイトリンクを出さず、クリーンな実用ガイドのみ表示します。
+ *
+ * 【A8.net の広告コードの貼り方】
+ * 広告コード <a href="https://px.a8.net/svt/ejp?a8mat=XXXX" ...>…</a><img ... src="https://www??.a8.net/0.gif?a8mat=XXXX">
+ *   - <a> の href の値      → url
+ *   - <img> の src の値     → pixelUrl（計測用 1x1 画像。リンクと一緒に自動で出力されます）
  */
 export const AFFILIATE_OFFERS = {
   buyback: [
     {
-      title: 'トレカ専門の宅配買取でまとめて現金化',
-      badge: '送料・査定無料',
-      description: 'フリマの出品・値下げ交渉・発送トラブルをゼロに。BOXや高額シングルを自宅から箱に詰めて送るだけで査定できます。',
-      ctaText: '宅配買取の査定をチェック',
-      url: '', // ← A8.net / もしも等のトレカ宅配買取（トレトク・カイトリワールド等）のリンクを貼る
-      provider: 'A8.net / もしもアフィリエイト等',
+      title: 'ポケカ1点からネットで売れる宅配買取（もえたく！）',
+      badge: '1点から買取OK',
+      description: 'フリマの出品・値下げ交渉・発送の手間なし。ポケモンカードを1点からでも、自宅から送るだけで買取に出せます。',
+      ctaText: 'もえたく！の買取を見る',
+      url: 'https://px.a8.net/svt/ejp?a8mat=4BGVYB+7EQ9C2+1SOW+2HFQHU',
+      pixelUrl: 'https://www12.a8.net/0.gif?a8mat=4BGVYB+7EQ9C2+1SOW+2HFQHU',
+      provider: 'A8.net（もえたく！）',
     },
     {
-      title: 'まとめ売り・ノーマルカード込みの一括買取',
-      badge: 'まとめ売り向き',
-      description: 'フリマで1枚ずつ売ると送料負けするカードや余剰サプライも、専門買取なら一括で整理できます。',
-      ctaText: '買取キャンペーンを見る',
-      url: '', // ← 2つ目の買取ASPリンク
-      provider: 'ASP案件枠',
+      title: 'スリーブのまま送れるトレカ宅配買取（ふるいち）',
+      badge: 'スリーブのままOK',
+      description: 'カードをスリーブから出さずに箱詰めして送るだけ。古本市場を運営する上場企業（株式会社テイツー）のトレカ宅配買取です。',
+      ctaText: 'ふるいち トレカ買取を見る',
+      url: 'https://px.a8.net/svt/ejp?a8mat=4BGVYB+7E4TQA+5W1M+BWVTE',
+      pixelUrl: 'https://www18.a8.net/0.gif?a8mat=4BGVYB+7E4TQA+5W1M+BWVTE',
+      provider: 'A8.net（ふるいち トレカ買取）',
     },
   ],
 
@@ -110,9 +117,10 @@ export const AFFILIATE_OFFERS = {
       title: '引き当てた高額カードをすぐ現金化したい場合',
       badge: '出口戦略',
       description: '相場が下がる前に宅配買取やフリマで利益確定すると、収支が安定します。',
-      ctaText: '宅配買取の相場を見る',
-      url: '', // ← トレカ買取ASPリンク
-      provider: 'ASP案件枠',
+      ctaText: 'ふるいち トレカ買取を見る',
+      url: 'https://px.a8.net/svt/ejp?a8mat=4BGVYB+7E4TQA+5W1M+BWVTE',
+      pixelUrl: 'https://www18.a8.net/0.gif?a8mat=4BGVYB+7E4TQA+5W1M+BWVTE',
+      provider: 'A8.net（ふるいち トレカ買取）',
     },
   ],
 };
@@ -132,4 +140,13 @@ export function hasActiveAffiliateLinks() {
 export function getActiveOffers(category) {
   const list = AFFILIATE_OFFERS[category] || [];
   return list.filter((offer) => typeof offer.url === 'string' && offer.url.trim().startsWith('http'));
+}
+
+/**
+ * 計測用 1x1 画像（A8.net の <img src="https://www??.a8.net/0.gif?a8mat=..."> 等）の URL を返す
+ * https のみ許可。未設定・不正な値は空文字（画像タグを出さない）
+ */
+export function getTrackingPixelUrl(offer) {
+  const raw = offer && typeof offer.pixelUrl === 'string' ? offer.pixelUrl.trim() : '';
+  return raw.startsWith('https://') ? raw : '';
 }
