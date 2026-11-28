@@ -6,7 +6,8 @@ import {
   loadMarketIndex,
   formatMonthDay,
   formatReleaseMonth,
-  roundUpTo100,
+  FLEA_REFERENCE_RATE,
+  estimateFleaReferencePrice,
 } from '../js/box-catalog.js';
 
 const sample = {
@@ -66,7 +67,14 @@ test('formatting helpers', () => {
   assert.equal(formatMonthDay('2026-11-08'), '11/8');
   assert.equal(formatReleaseMonth('2023-01-20'), '2023/01');
   assert.equal(formatReleaseMonth(''), '');
-  assert.equal(roundUpTo100(8401), 8500);
-  assert.equal(roundUpTo100(8400), 8400);
-  assert.equal(roundUpTo100(0), 0);
+});
+
+test('flea reference price is buyback high +10%, rounded to 100 yen', () => {
+  assert.equal(FLEA_REFERENCE_RATE, 1.1);
+  assert.equal(estimateFleaReferencePrice(7000), 7700);
+  assert.equal(estimateFleaReferencePrice(6475), 7100); // 7,122.5 → 7,100
+  assert.equal(estimateFleaReferencePrice(45000), 49500);
+  assert.equal(estimateFleaReferencePrice(6550), 7200); // 7,205 → 7,200
+  assert.equal(estimateFleaReferencePrice(0), 0);
+  assert.equal(estimateFleaReferencePrice('x'), 0);
 });

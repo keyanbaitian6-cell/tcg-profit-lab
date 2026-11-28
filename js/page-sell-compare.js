@@ -28,7 +28,7 @@ import {
   loadMarketIndex,
   formatMonthDay,
   formatReleaseMonth,
-  roundUpTo100,
+  estimateFleaReferencePrice,
 } from './box-catalog.js';
 
 const STORAGE_KEY = 'tcg_profit_lab_sell_v2';
@@ -45,6 +45,7 @@ export function initSellComparePage(activePageId = 'home') {
     boxPickerWrap: document.getElementById('boxPickerWrap'),
     boxPicker: document.getElementById('boxPicker'),
     boxPickerNote: document.getElementById('boxPickerNote'),
+    fleaPriceRefTag: document.getElementById('fleaPriceRefTag'),
     fleaPrice: document.getElementById('fleaPrice'),
     buybackPrice: document.getElementById('buybackPrice'),
 
@@ -152,8 +153,13 @@ export function initSellComparePage(activePageId = 'home') {
       `買取（シュリンク付き）：最高値 ${formatYen(box.buybackHigh)}・中央値 ${formatYen(box.buybackMedian)}` +
       `（${[stores, asOf].filter(Boolean).join('・')}、<a href="${escapeHtml(MARKET_PAGE_URL)}" target="_blank" rel="noopener">毎日更新の相場表</a>）。` +
       (box.conditionInferred ? '一部の店舗は状態の表記がなく、シュリンク付きとみなしています。' : '') +
-      'フリマ価格には、買取最高値と手取りが同じになる価格（損益分岐）を入れています。実際に出品する価格に書き換えてください。';
+      `フリマ価格（参考価格）は、買取最高値の1割増し（${formatYen(estimateFleaReferencePrice(box.buybackHigh))}）を目安として入れています。実際に出品する価格に書き換えてください。`;
     el.boxPickerNote.hidden = false;
+  }
+
+  /** フリマ価格の欄に「（参考価格）」を出すか */
+  function setFleaReferenceTag(visible) {
+    if (el.fleaPriceRefTag) el.fleaPriceRefTag.hidden = !visible;
   }
 
   /** プルダウンで選んだBOXを反映（fillPrices=false は表示だけ。id が空なら選択解除） */
@@ -161,12 +167,18 @@ export function initSellComparePage(activePageId = 'home') {
     const box = findMarketBox(id);
     if (el.boxPicker && !el.boxPicker.disabled) el.boxPicker.value = box ? box.id : '';
     renderBoxNote(box);
-    if (box && fillPrices) {
-      el.buybackPrice.value = String(box.buybackHigh);
-      if (el.itemName) el.itemName.value = `${box.name} BOX`;
-      const breakEven = roundUpTo100(calculateSellComparison(buildCalcInput()).breakEvenFleaPriceRaw);
-      if (breakEven) el.fleaPrice.value = String(breakEven);
+    if (!box) {
+      setFleaReferenceTag(false);
+      return;
     }
+    const reference = estimateFleaReferencePrice(box.buybackHigh);
+    if (fillPrices) {
+      el.buybackPrice.value = String(box.buybackHigh);
+      if (reference) el.fleaPrice.value = String(reference);
+      if (el.itemName) el.itemName.value = `${box.name} BOX`;
+    }
+    // 入力欄が参考価格のままのときだけ「（参考価格）」を付ける
+    setFleaReferenceTag(Boolean(reference) && Number(el.fleaPrice.value) === reference);
   }
 
   let currentItemPreset = 'box';
@@ -524,6 +536,7 @@ export function initSellComparePage(activePageId = 'home') {
       const delta = Number(btn.dataset.stepDelta) || 0;
       const next = Math.max(0, (Number(target.value) || 0) + delta);
       target.value = String(next);
+      if (target === el.fleaPrice) setFleaReferenceTag(false);
       update();
     });
   });
@@ -574,6 +587,9 @@ export function initSellComparePage(activePageId = 'home') {
     el.shippingPreset.value = 'custom';
     update();
   });
+
+  // 自分でフリマ価格を変えたら、参考価格ではなくなる
+  el.fleaPrice.addEventListener('input', () => setFleaReferenceTag(false));
 
   [
     el.itemName,

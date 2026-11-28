@@ -4,8 +4,11 @@
  * - 運営者が毎日自動更新している「ポケカ相場インデックス」（pokeca-price-compare）の公開JSONを読み込む。
  * - 価格はすべてシュリンク付きの買取価格（複数の買取店の最高値・中央値。店舗名は匿名）。
  * - フリマの相場は持たない（公開APIがなく、他社サイトの価格の転載・自動取得は規約上できないため）。
- *   フリマ価格の欄には、買取最高値と手取りが同じになる「損益分岐の価格」を入れる（page-sell-compare.js）。
+ *   運営方針として、フリマ価格は「買取最高値の1割増し」を参考価格として入れる（2026-11-28 決定）。
  */
+
+/** フリマ参考価格 = 買取最高値 × この倍率（100円単位に四捨五入） */
+export const FLEA_REFERENCE_RATE = 1.1;
 
 export const MARKET_INDEX_URL =
   'https://keyanbaitian6-cell.github.io/pokeca-price-compare/market/data/market_index.json';
@@ -92,8 +95,8 @@ export function formatReleaseMonth(isoDate) {
   return `${y}/${m}`;
 }
 
-/** 損益分岐の価格を100円単位で切り上げ（フリマ価格の初期値に使う） */
-export function roundUpTo100(value) {
-  const n = Number(value);
-  return Number.isFinite(n) && n > 0 ? Math.ceil(n / 100) * 100 : 0;
+/** 買取最高値からフリマ参考価格を出す（買取価格の1割増し、100円単位に四捨五入） */
+export function estimateFleaReferencePrice(buybackPrice) {
+  const n = Number(buybackPrice);
+  return Number.isFinite(n) && n > 0 ? Math.round((n * FLEA_REFERENCE_RATE) / 100) * 100 : 0;
 }
