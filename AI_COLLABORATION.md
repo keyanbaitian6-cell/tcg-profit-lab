@@ -53,6 +53,24 @@ Gemini・Codex・Claudeが、担当範囲、作業結果、次に必要な対応
   - `contactUrl` と `xHandle` は空欄のまま。利用者から値を受け取ったら設定する。
   - デプロイ時に、Actions の Node.js 20 が非推奨という警告が出ている（動作には影響なし）。
 
+### 2026-11-28｜Claude｜売却比較のBOX選択プルダウン
+
+- 状態：実装とローカル確認は完了。未コミット・未公開。基準は `main` の `d140632`。
+- 変更内容：
+  - 「未開封BOX」を選んだときだけ「売りたいBOX」のプルダウンを出す。並びは発売日の古い順で、スカーレット&バイオレットとMEGAの全35種。選ぶとフリマ価格・買取額・商品名メモに参考相場が入り、出典と日付が下に出る。選んだBOXは localStorage に保存する。 [js/page-sell-compare.js](js/page-sell-compare.js) · [index.html](index.html) · [sell-compare.html](sell-compare.html) · [css/style.css](css/style.css)
+  - 相場データを [js/box-catalog.js](js/box-catalog.js) に分けた。出典は次の2つ。
+    - フリマ相場：[PRICE BASE](https://price-base.com/useful/pokacabox-kaitorilist)、11/28時点。ハドウシーカーだけは一覧になかったため、[個別ページ](https://price-base.com/useful/hadouseeker-box-market)の11/27の値を使った。
+    - 買取相場（シュリンク付き）：[トレカの地図](https://torecamap.co.jp/column/pokeca-box-kaitori/)、11/27時点。
+  - 発売日は [カードラッシュメディア](https://cardrush.media/pokemon/packs) の一覧で確かめた。ハドウシーカーは [公式サイト](https://www.pokemon-card.com/ex/m7/) で 2026-11-27 と確かめた（一覧サイトは 11/25 で食い違っていた）。古代の咆哮は一覧になかったため、未来の一閃と同じ 2023-10-27 にした。
+  - 発売順・項目の妥当性を見る試験を追加した。 [test/box-catalog.test.js](test/box-catalog.test.js)
+- 確認したこと：
+  - `npm test` は 14/14 で通過。
+  - ローカルの `sell-compare.html` と `index.html` を390px幅で確認した。プルダウンの選択、価格の自動入力、判定の更新、再読込後の復元、ほかのタブでは隠れることを確かめた。横はみ出しもコンソールのエラーもなかった。
+- 未確認事項・引き継ぎ：
+  - 相場は自動では更新されない。`js/box-catalog.js` の価格と `PRICE_SOURCES.asOf` を手で書き換える必要がある。
+  - 7種（スカーレットex、バイオレットex、トリプレットビート、スノーハザード、ワイルドフォース、サイバージャッジ、ステラミラクル）は、出典の数字のままだとフリマ相場が買取相場を下回る。
+  - ブラックボルトDX・ホワイトフレアDX は発売日を確かめられなかったので入れていない。スカーレット&バイオレットより前のBOXも未対応。
+
 ### 報告のひな形
 
 ```markdown

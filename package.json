@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/calculators.test.js test/monetization.test.js",
+    "test": "node --test test/calculators.test.js test/monetization.test.js test/box-catalog.test.js",
     "dev": "node scripts/serve.mjs 8080",
     "update-url": "node scripts/update-site-url.mjs"
   }

@@ -23,6 +23,14 @@ import {
   saveJsonState,
   loadJsonState,
 } from './common.js';
+import {
+  BOX_CATALOG,
+  BOX_SERIES,
+  PRICE_SOURCES,
+  findBoxById,
+  formatMonthDay,
+  formatReleaseMonth,
+} from './box-catalog.js';
 
 const STORAGE_KEY = 'tcg_profit_lab_sell_v2';
 
@@ -35,6 +43,9 @@ export function initSellComparePage(activePageId = 'home') {
     resetBtn: document.getElementById('sellResetBtn'),
 
     itemName: document.getElementById('sellItemName'),
+    boxPickerWrap: document.getElementById('boxPickerWrap'),
+    boxPicker: document.getElementById('boxPicker'),
+    boxPickerNote: document.getElementById('boxPickerNote'),
     fleaPrice: document.getElementById('fleaPrice'),
     buybackPrice: document.getElementById('buybackPrice'),
 
@@ -97,6 +108,50 @@ export function initSellComparePage(activePageId = 'home') {
     (s) => `<option value="${s.id}">${escapeHtml(s.label)}</option>`
   ).join('');
 
+  if (el.boxPicker) {
+    el.boxPicker.innerHTML =
+      '<option value="">選ばない（価格を手入力）</option>' +
+      BOX_SERIES.map((series) => {
+        const options = BOX_CATALOG.filter((box) => box.series === series.id)
+          .map(
+            (box) =>
+              `<option value="${escapeHtml(box.id)}">${formatReleaseMonth(box.releaseDate)}　${escapeHtml(box.name)}</option>`
+          )
+          .join('');
+        return `<optgroup label="${escapeHtml(series.label)}">${options}</optgroup>`;
+      }).join('');
+  }
+
+  function sourceLink(src) {
+    return `<a href="${escapeHtml(src.url)}" target="_blank" rel="noopener">${escapeHtml(src.label)}</a> ${formatMonthDay(src.asOf)}時点`;
+  }
+
+  function renderBoxNote(box) {
+    if (!el.boxPickerNote) return;
+    if (!box) {
+      el.boxPickerNote.hidden = true;
+      el.boxPickerNote.innerHTML = '';
+      return;
+    }
+    el.boxPickerNote.innerHTML =
+      `参考相場：フリマ ${formatYen(box.fleaPrice)}（${sourceLink(PRICE_SOURCES.flea)}）／` +
+      `買取 ${formatYen(box.buybackPrice)}（${sourceLink(PRICE_SOURCES.buyback)}・シュリンク付き）。` +
+      '状態や店舗で変わるため、売る前に最新の価格を確かめてください。';
+    el.boxPickerNote.hidden = false;
+  }
+
+  /** プルダウンで選んだBOXの参考相場を入力欄へ反映（id が空なら選択解除のみ） */
+  function selectBox(id, fillPrices = true) {
+    const box = findBoxById(id);
+    if (el.boxPicker) el.boxPicker.value = box ? box.id : '';
+    renderBoxNote(box);
+    if (box && fillPrices) {
+      el.fleaPrice.value = String(box.fleaPrice);
+      el.buybackPrice.value = String(box.buybackPrice);
+      if (el.itemName) el.itemName.value = `${box.name} BOX`;
+    }
+  }
+
   let currentItemPreset = 'box';
 
   function applyItemPreset(presetKey, overwritePrices = true) {
@@ -106,6 +161,8 @@ export function initSellComparePage(activePageId = 'home') {
     el.presetButtons.forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.itemPreset === presetKey);
     });
+    if (el.boxPickerWrap) el.boxPickerWrap.hidden = presetKey !== 'box';
+    if (presetKey !== 'box' || overwritePrices) selectBox('', false);
     el.shippingPreset.value = preset.shippingPreset;
     el.shippingCost.value = String(preset.shippingCost);
     el.packingCost.value = String(preset.packingCost);
@@ -156,6 +213,7 @@ export function initSellComparePage(activePageId = 'home') {
       if (el.purchaseCost) el.purchaseCost.value = String(saved.purchaseCost ?? 0);
       el.effortCost.value = String(saved.effortCost ?? 0);
       if (el.itemName) el.itemName.value = saved.itemName || '';
+      if (currentItemPreset === 'box' && saved.boxId) selectBox(saved.boxId, false);
       return;
     }
 
@@ -181,6 +239,7 @@ export function initSellComparePage(activePageId = 'home') {
       purchaseCost: el.purchaseCost ? Number(el.purchaseCost.value) || 0 : 0,
       effortCost: Number(el.effortCost.value) || 0,
       itemName: el.itemName ? el.itemName.value : '',
+      boxId: el.boxPicker ? el.boxPicker.value : '',
     });
   }
 
@@ -453,6 +512,13 @@ export function initSellComparePage(activePageId = 'home') {
       if (el.purchaseCost) el.purchaseCost.value = '0';
       el.effortCost.value = '0';
       if (el.itemName) el.itemName.value = '';
+      update();
+    });
+  }
+
+  if (el.boxPicker) {
+    el.boxPicker.addEventListener('change', () => {
+      selectBox(el.boxPicker.value, true);
       update();
     });
   }

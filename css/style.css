@@ -367,6 +367,26 @@ h1 {
   box-shadow: var(--shadow-sm);
 }
 
+.box-picker {
+  margin-bottom: 12px;
+}
+
+.box-picker[hidden] {
+  display: none;
+}
+
+.box-picker-note {
+  margin: 6px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.box-picker-note a {
+  color: inherit;
+}
+
 .primary-inputs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
