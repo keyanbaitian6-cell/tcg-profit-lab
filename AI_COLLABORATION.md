@@ -29,6 +29,13 @@ Gemini・Codex・Claudeが、担当範囲、作業結果、次に必要な対応
 
 ## 作業報告
 
+### 2026-11-30｜Codex｜Amazonアソシエイトの保管用品バナー
+
+- 基準は `main` の `7ede224`。既存の保管用品記事と同じ `pokeadd-22` を使用し、未開封BOX用とシングルカード用のケースを追加した。掲載先はトップと売却比較の結果欄、資産管理のおすすめ欄。売却比較では買取店が有利な場合にも表示する。 [収益化設定](js/monetization.js) · [売却比較](js/page-sell-compare.js) · [資産管理](js/page-portfolio.js)
+- おすすめ欄のPR表記を利用し、Amazonアソシエイトの開示文をリンクの直前とプライバシーポリシーに追加した。 [共通レンダラー](js/common.js) · [プライバシーポリシー](privacy.html) · [Amazon公式の開示要件](https://affiliate.amazon.co.jp/help/node/topic/GPXFHVYZMTGPUMPE)
+- `npm test` は18件すべて成功。ヘッドレスChromeの390px幅でトップ・売却比較・資産管理・プライバシーポリシー・オリパに横はみ出しがないことを確認した。売却比較ではフリマと買取店の両方の判定でAmazonのリンクとPR表記が出ること、買取店が有利な場合にはA8.netの計測画像も出ることを確認した。
+- 利用者が提示したAmazonアソシエイトの登録一覧で本サイトのURLを確認した。公開の実行結果はGitHub Actionsを参照。Amazon側のクリック・成果計測は未確認。 [公開ワークフローの実行履歴](https://github.com/keyanbaitian6-cell/tcg-profit-lab/actions/workflows/deploy-pages.yml) · [Amazon公式のサイト登録要件](https://affiliate.amazon.co.jp/help/node/topic/G9KDEPG2WF47VQ4)
+
 ### 2026-11-28｜Codex｜共同作業記録の作成
 
 - 基準はローカルで確認した `main` の `80ce6c4`。

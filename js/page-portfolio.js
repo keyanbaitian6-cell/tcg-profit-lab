@@ -257,7 +257,7 @@ function render() {
 
   renderContextualRecommendation(el.recContainer, {
     category: 'supplies',
-    title: '長期保有BOX・カードの資産価値を守る保管ポイント',
+    title: 'カード・未開封BOXの保管用品',
     fallbackTip:
       '未開封BOXはシュリンク破れ・角潰れ・日焼けだけで買取査定が20〜40%下がることがあります。専用UVローダーや防湿保管を徹底し、定期的なCSVバックアップもおすすめです。',
   });

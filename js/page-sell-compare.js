@@ -497,14 +497,15 @@ export function initSellComparePage(activePageId = 'home') {
     if (res.winner === 'buyback' || res.isCloseCall) {
       renderContextualRecommendation(el.recContainer, {
         category: 'buyback',
-        title: '買取店が有利なときの手取りアップ術',
+        additionalCategory: 'supplies',
+        title: '宅配買取とカード・BOXの保管用品',
         fallbackTip:
           '店舗によって未開封BOXや高額シングルの査定額は5〜20%差がつきます。複数店の買取表を比べるか、宅配買取のまとめ売りキャンペーンを活用するとさらに手取りを伸ばせます。',
       });
     } else {
       renderContextualRecommendation(el.recContainer, {
         category: 'supplies',
-        title: 'フリマ出品で手取りをさらに残すコツ',
+        title: '売却までのカード・BOX保管用品',
         fallbackTip:
           'Yahoo!フリマ（5%）やmagi（7%）を併売するとメルカリ（10%）より手数料を大きく削減できます。値下げ交渉が来たときは下の「値下げライン表」で買取店を下回らないか即チェックしましょう。',
       });

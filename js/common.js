@@ -147,9 +147,9 @@ function initAdSenseSlots() {
 /**
  * 計算結果に応じた文脈連動おすすめ枠
  */
-export function renderContextualRecommendation(container, { category, title, fallbackTip }) {
+export function renderContextualRecommendation(container, { category, additionalCategory, title, fallbackTip }) {
   if (!container) return;
-  const offers = getActiveOffers(category);
+  const offers = [...getActiveOffers(category), ...getActiveOffers(additionalCategory)];
 
   if (offers.length > 0) {
     const itemsHtml = offers
@@ -170,12 +170,16 @@ export function renderContextualRecommendation(container, { category, title, fal
       </div>`
       )
       .join('');
+    const amazonDisclosure = offers.some((offer) => offer.provider === 'Amazonアソシエイト')
+      ? `<p class="rec-tip rec-disclosure">Amazon のアソシエイトとして、${escapeHtml(SITE_CONFIG.operatorName)}は適格販売により収入を得ています。</p>`
+      : '';
 
     container.innerHTML = `
       <div class="rec-head">
         <h3 class="rec-title">${escapeHtml(title)}</h3>
         <span class="pr-tag">PR</span>
       </div>
+      ${amazonDisclosure}
       <div class="rec-list">${itemsHtml}</div>
     `;
   } else {

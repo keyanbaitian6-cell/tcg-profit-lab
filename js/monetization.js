@@ -32,6 +32,8 @@ export const ADSENSE_CONFIG = {
   },
 };
 
+const AMAZON_TRACKING_ID = 'pokeadd-22';
+
 /**
  * 文脈連動アフィリエイト案件設定
  * ユーザーの計算結果（「買取店が得」「フリマが得」「PSA提出が得」等）に応じて
@@ -68,20 +70,20 @@ export const AFFILIATE_OFFERS = {
 
   supplies: [
     {
-      title: 'フリマ発送トラブル防止・梱包スターターセット',
-      badge: '評価アップ',
-      description: '折れ・濡れ対策の硬質ローダー、OPP袋、プチプチ封筒をまとめ買いすると1発送あたり梱包費を30〜50円に圧縮できます。',
-      ctaText: '定番の梱包資材を見る',
-      url: '', // ← Amazonアソシエイト / Yahoo!ショッピング等のアフィリエイトリンク
-      provider: 'Amazonアソシエイト等',
+      title: '未開封BOX用セミハードローダー',
+      badge: 'レギュラーBOX用',
+      description: 'RIMINAのBOX保管ケース。お持ちのBOXが対応サイズに収まるか、購入前にご確認ください。',
+      ctaText: 'AmazonでBOXケースを見る',
+      url: `https://www.amazon.co.jp/dp/B0BS226SYW/ref=nosim?tag=${AMAZON_TRACKING_ID}`,
+      provider: 'Amazonアソシエイト',
     },
     {
-      title: '未開封BOX専用 UVカット保護ローダー',
-      badge: 'シュリンク保護',
-      description: '角潰れやシュリンク破れは買取価格を数千円下げます。長期保管・発送前の保護に定番の専用ケース。',
-      ctaText: 'BOX保護ローダーを探す',
-      url: '', // ← Amazonアソシエイト等のリンク
-      provider: 'Amazonアソシエイト等',
+      title: 'シングルカード用マグネットローダー',
+      badge: '35pt',
+      description: 'EOMMOEのカード保管ケース。お持ちのカードやスリーブが対応サイズに収まるか、購入前にご確認ください。',
+      ctaText: 'Amazonでカードケースを見る',
+      url: `https://www.amazon.co.jp/dp/B09N96XZMN/ref=nosim?tag=${AMAZON_TRACKING_ID}`,
+      provider: 'Amazonアソシエイト',
     },
   ],
 

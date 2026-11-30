@@ -1141,6 +1141,10 @@ table.data-table {
   color: var(--ink-secondary);
 }
 
+.rec-disclosure {
+  margin-bottom: 10px;
+}
+
 .ad-slot {
   margin: 24px 0;
   text-align: center;
