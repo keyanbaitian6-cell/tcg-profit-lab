@@ -29,6 +29,11 @@ Gemini・Codex・Claudeが、担当範囲、作業結果、次に必要な対応
 
 ## 作業報告
 
+### 2026-12-05｜Codex｜BOX買取相場の更新日表示を反映
+
+- 基準は `main` の `425a8de`。クラウドCodexで作成した差分を取り込み、トップと売却比較の右上・ページ末尾に買取価格と同じJSONの基準日を表示した。手数料表の確認月は維持した。 [トップ](index.html) · [売却比較](sell-compare.html) · [相場の読み込み](js/page-sell-compare.js)
+- `npm test` は18件すべて通過。12月4日分の公開データを使った390px幅のChrome確認で、両ページの更新日と選択したBOXの価格・注記、横はみ出しがないこと、取得失敗時に価格を手入力できることを確認した。 [公開データ](https://keyanbaitian6-cell.github.io/pokeca-price-compare/market/data/market_index.json) · [公開ワークフローの実行履歴](https://github.com/keyanbaitian6-cell/tcg-profit-lab/actions/workflows/deploy-pages.yml)
+
 ### 2026-11-30｜Codex｜Amazonアソシエイトの保管用品バナー
 
 - 基準は `main` の `7ede224`。既存の保管用品記事と同じ `pokeadd-22` を使用し、未開封BOX用とシングルカード用のケースを追加した。掲載先はトップと売却比較の結果欄、資産管理のおすすめ欄。売却比較では買取店が有利な場合にも表示する。 [収益化設定](js/monetization.js) · [売却比較](js/page-sell-compare.js) · [資産管理](js/page-portfolio.js)

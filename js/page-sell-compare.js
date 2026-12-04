@@ -627,6 +627,14 @@ export function initSellComparePage(activePageId = 'home') {
       .then((data) => {
         market = data;
         renderBoxOptions();
+        if (data.asOf && data.boxes.length) {
+          document.querySelectorAll('[data-market-as-of]').forEach((date) => {
+            date.dateTime = data.asOf;
+            date.textContent = date.hasAttribute('data-short-date') ? formatMonthDay(data.asOf) : data.asOf;
+            date.hidden = false;
+          });
+          document.querySelector('[data-market-update]').hidden = false;
+        }
         // 前回選んでいたBOXは表示だけ戻す（入力済みの価格は上書きしない）
         if (pendingBoxId && currentItemPreset === 'box') selectBox(pendingBoxId, false);
         pendingBoxId = '';
