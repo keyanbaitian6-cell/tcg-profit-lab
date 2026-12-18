@@ -4,6 +4,7 @@ import {
   MARKET_INDEX_URL,
   normalizeMarketIndex,
   loadMarketIndex,
+  boxPriceUpdates,
   formatMonthDay,
   formatReleaseMonth,
   FLEA_MARKUP_MIN_PCT,
@@ -70,6 +71,27 @@ test('formatting helpers', () => {
   assert.equal(formatMonthDay('2026-11-08'), '11/8');
   assert.equal(formatReleaseMonth('2023-01-20'), '2023/01');
   assert.equal(formatReleaseMonth(''), '');
+});
+
+test('買取価格が全件欠落したときは相場の取得失敗として扱う', async () => {
+  const empty = { ...sample, items: [{ name: '価格なし', high_yen: null }] };
+  await assert.rejects(() => loadMarketIndex(async () => ({ ok: true, json: async () => empty })), /利用できる買取相場/);
+});
+
+test('再訪時は選択中のBOXの新しい最高値から両方の自動入力額を再計算する', () => {
+  const auto = { buybackPrice: true, fleaPrice: true };
+  const box = { id: 'ハドウシーカー', buybackHigh: 6050 };
+  assert.deepEqual(boxPriceUpdates(box, auto), { buybackPrice: 6050, fleaPrice: 6800 });
+  assert.deepEqual(boxPriceUpdates({ ...box, buybackHigh: 6200 }, auto), { buybackPrice: 6200, fleaPrice: 7000 });
+  assert.deepEqual(boxPriceUpdates(null, auto), {});
+});
+
+test('手入力した欄や入力元が不明な旧版の保存額は上書きしない', () => {
+  const box = { id: 'ハドウシーカー', buybackHigh: 6200 };
+  assert.deepEqual(boxPriceUpdates(box, { buybackPrice: true, fleaPrice: false }), { buybackPrice: 6200 });
+  assert.deepEqual(boxPriceUpdates(box, { buybackPrice: false, fleaPrice: true }), { fleaPrice: 7000 });
+  assert.deepEqual(boxPriceUpdates(box, { buybackPrice: false, fleaPrice: false }), {});
+  assert.deepEqual(boxPriceUpdates(box, undefined), {});
 });
 
 test('flea reference price adds the given markup %, rounded to 100 yen', () => {

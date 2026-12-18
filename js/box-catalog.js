@@ -98,7 +98,9 @@ export function normalizeMarketIndex(json) {
 export async function loadMarketIndex(fetchImpl = globalThis.fetch) {
   const res = await fetchImpl(MARKET_INDEX_URL, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`相場データを取得できませんでした（${res.status}）`);
-  return normalizeMarketIndex(await res.json());
+  const market = normalizeMarketIndex(await res.json());
+  if (!market.boxes.length) throw new Error('利用できる買取相場がありません');
+  return market;
 }
 
 /** '2026-11-28' → '11/28' */
@@ -120,4 +122,15 @@ export function estimateFleaReferencePrice(buybackPrice, markupPct) {
   const pct = Number(markupPct);
   if (!Number.isFinite(n) || n <= 0 || !Number.isFinite(pct)) return 0;
   return Math.round((n * (100 + pct)) / 100 / 100) * 100;
+}
+
+/** 自動入力を続ける欄だけを返す。旧版の保存値は手入力と区別できないため維持する。 */
+export function boxPriceUpdates(box, autoPrices) {
+  const updates = {};
+  if (!box) return updates;
+  if (autoPrices?.buybackPrice === true) updates.buybackPrice = box.buybackHigh;
+  if (autoPrices?.fleaPrice === true) {
+    updates.fleaPrice = estimateFleaReferencePrice(box.buybackHigh, fleaMarkupPctFor(box.id));
+  }
+  return updates;
 }

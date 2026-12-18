@@ -29,6 +29,12 @@ Gemini・Codex・Claudeが、担当範囲、作業結果、次に必要な対応
 
 ## 作業報告
 
+### 2026-12-18｜Codex｜再訪時にBOXの自動入力額と手取りを更新
+
+- 基準は `main` の `34665fc`。[相場取得](https://github.com/keyanbaitian6-cell/pokeca-price-compare/actions/runs/50279056784)と[配信](https://github.com/keyanbaitian6-cell/pokeca-price-compare/actions/runs/50279569534)は成功。公開版で、前日の自動入力額が残り、更新日と計算に使う金額が一致しない現象を再現した。
+- [売却比較](js/page-sell-compare.js)と[相場の読み込み](js/box-catalog.js)を修正。自動入力の欄だけ再訪時に更新し、手入力・増減ボタンで変更した金額と入力元を判別できない旧版の保存額は保護する。各欄のボタンで自動更新を再開できる。相場が一時的に欠落した場合も選択を維持する。
+- [回帰試験](test/box-catalog.test.js)を追加し、ローカルの単体テストは21件すべて成功。Chromeの390px幅でトップと売却比較の実データ表示、日付変更、旧版からの復元、読み込み中の編集、通信失敗と復旧、資産管理からの引き継ぎ、横はみ出しがないことを確認。公開結果は[公開履歴](https://github.com/keyanbaitian6-cell/tcg-profit-lab/actions/workflows/deploy-pages.yml)を参照。
+
 ### 2026-12-05｜Codex｜BOX買取相場の更新日表示を反映
 
 - 基準は `main` の `425a8de`。クラウドCodexで作成した差分を取り込み、トップと売却比較の右上・ページ末尾に買取価格と同じJSONの基準日を表示した。手数料表の確認月は維持した。 [トップ](index.html) · [売却比較](sell-compare.html) · [相場の読み込み](js/page-sell-compare.js)

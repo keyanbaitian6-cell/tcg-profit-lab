@@ -26,6 +26,7 @@ import {
 import {
   MARKET_PAGE_URL,
   loadMarketIndex,
+  boxPriceUpdates,
   formatMonthDay,
   formatReleaseMonth,
   estimateFleaReferencePrice,
@@ -112,6 +113,7 @@ export function initSellComparePage(activePageId = 'home') {
   // 買取相場（運営者の自動更新価格表）。読み込みが終わるまでプルダウンは使えない
   let market = null;
   let pendingBoxId = '';
+  let autoPrices = { buybackPrice: false, fleaPrice: false };
 
   function setBoxPickerMessage(text) {
     if (!el.boxPicker) return;
@@ -154,7 +156,12 @@ export function initSellComparePage(activePageId = 'home') {
       `買取（シュリンク付き）：最高値 ${formatYen(box.buybackHigh)}・中央値 ${formatYen(box.buybackMedian)}` +
       `（${[stores, asOf].filter(Boolean).join('・')}、<a href="${escapeHtml(MARKET_PAGE_URL)}" target="_blank" rel="noopener">毎日更新の相場表</a>）。` +
       (box.conditionInferred ? '一部の店舗は状態の表記がなく、シュリンク付きとみなしています。' : '') +
-      `フリマ価格（参考価格）は、買取最高値の${fleaMarkupPctFor(box.id)}%増し（${formatYen(fleaReferenceFor(box))}）を目安として入れています。実際に出品する価格に書き換えてください。`;
+      `フリマ参考価格は買取最高値の${fleaMarkupPctFor(box.id)}%増し（${formatYen(fleaReferenceFor(box))}）です。` +
+      '自動入力した価格は次回開いたときに更新されます。手入力した金額はそのまま残ります。' +
+      '<span class="action-row" hidden>' +
+      '<button type="button" class="btn btn-sm btn-secondary" data-sync-price="buybackPrice">買取額を相場に戻す</button>' +
+      '<button type="button" class="btn btn-sm btn-secondary" data-sync-price="fleaPrice">フリマを参考価格に戻す</button>' +
+      '</span>';
     el.boxPickerNote.hidden = false;
   }
 
@@ -168,23 +175,48 @@ export function initSellComparePage(activePageId = 'home') {
     if (el.fleaPriceRefTag) el.fleaPriceRefTag.hidden = !visible;
   }
 
-  /** プルダウンで選んだBOXを反映（fillPrices=false は表示だけ。id が空なら選択解除） */
-  function selectBox(id, fillPrices = true) {
+  function renderPriceMode() {
+    const actions = el.boxPickerNote?.querySelector('.action-row');
+    setFleaReferenceTag(Boolean(actions) && autoPrices.fleaPrice);
+    if (!actions) return;
+    actions.hidden = autoPrices.buybackPrice && autoPrices.fleaPrice;
+    actions.querySelectorAll('[data-sync-price]').forEach((button) => {
+      button.hidden = autoPrices[button.dataset.syncPrice];
+    });
+  }
+
+  function syncPrices(box) {
+    for (const [field, value] of Object.entries(boxPriceUpdates(box, autoPrices))) {
+      el[field].value = String(value);
+    }
+    renderPriceMode();
+  }
+
+  function markManual(input) {
+    if (input !== el.fleaPrice && input !== el.buybackPrice) return;
+    autoPrices[input.id] = false;
+    renderPriceMode();
+  }
+
+  /** 新しく選んだBOXは両方を自動入力。復元時には入力元とメモを維持する。 */
+  function selectBox(id, { restore = false } = {}) {
     const box = findMarketBox(id);
-    if (el.boxPicker && !el.boxPicker.disabled) el.boxPicker.value = box ? box.id : '';
-    renderBoxNote(box);
-    if (!box) {
-      setFleaReferenceTag(false);
+    if (restore && !box) {
+      // 一時的に掲載のないBOXも、次回の取得で復帰できるよう選択と入力元を残す。
+      const missing = new Option('前回のBOX（相場なし）', id, false, true);
+      missing.disabled = true;
+      el.boxPicker.add(missing);
+      el.boxPickerNote.textContent = 'このBOXの相場がないため、保存した金額で計算しています。';
+      el.boxPickerNote.hidden = false;
       return;
     }
-    const reference = fleaReferenceFor(box);
-    if (fillPrices) {
-      el.buybackPrice.value = String(box.buybackHigh);
-      if (reference) el.fleaPrice.value = String(reference);
-      if (el.itemName) el.itemName.value = `${box.name} BOX`;
+    if (el.boxPicker && !el.boxPicker.disabled) el.boxPicker.value = box ? box.id : '';
+    renderBoxNote(box);
+    if (!restore) {
+      autoPrices = { buybackPrice: Boolean(box), fleaPrice: Boolean(box) };
+      if (box && el.itemName) el.itemName.value = `${box.name} BOX`;
     }
-    // 入力欄が参考価格のままのときだけ「（参考価格）」を付ける
-    setFleaReferenceTag(Boolean(reference) && Number(el.fleaPrice.value) === reference);
+    syncPrices(box);
   }
 
   let currentItemPreset = 'box';
@@ -199,7 +231,7 @@ export function initSellComparePage(activePageId = 'home') {
     if (el.boxPickerWrap) el.boxPickerWrap.hidden = presetKey !== 'box';
     if (presetKey !== 'box' || overwritePrices) {
       pendingBoxId = '';
-      selectBox('', false);
+      selectBox('');
     }
     el.shippingPreset.value = preset.shippingPreset;
     el.shippingCost.value = String(preset.shippingCost);
@@ -251,7 +283,13 @@ export function initSellComparePage(activePageId = 'home') {
       if (el.purchaseCost) el.purchaseCost.value = String(saved.purchaseCost ?? 0);
       el.effortCost.value = String(saved.effortCost ?? 0);
       if (el.itemName) el.itemName.value = saved.itemName || '';
-      if (currentItemPreset === 'box' && saved.boxId) pendingBoxId = saved.boxId;
+      if (currentItemPreset === 'box' && saved.boxId) {
+        pendingBoxId = saved.boxId;
+        autoPrices = {
+          buybackPrice: saved.autoPrices?.buybackPrice === true,
+          fleaPrice: saved.autoPrices?.fleaPrice === true,
+        };
+      }
       return;
     }
 
@@ -278,6 +316,7 @@ export function initSellComparePage(activePageId = 'home') {
       effortCost: Number(el.effortCost.value) || 0,
       itemName: el.itemName ? el.itemName.value : '',
       boxId: el.boxPicker && !el.boxPicker.disabled ? el.boxPicker.value : pendingBoxId,
+      autoPrices,
     });
   }
 
@@ -543,7 +582,7 @@ export function initSellComparePage(activePageId = 'home') {
       const delta = Number(btn.dataset.stepDelta) || 0;
       const next = Math.max(0, (Number(target.value) || 0) + delta);
       target.value = String(next);
-      if (target === el.fleaPrice) setFleaReferenceTag(false);
+      markManual(target);
       update();
     });
   });
@@ -564,7 +603,16 @@ export function initSellComparePage(activePageId = 'home') {
 
   if (el.boxPicker) {
     el.boxPicker.addEventListener('change', () => {
-      selectBox(el.boxPicker.value, true);
+      el.boxPicker.querySelector('option:disabled')?.remove();
+      selectBox(el.boxPicker.value);
+      update();
+    });
+    el.boxPickerNote?.addEventListener('click', (event) => {
+      const field = event.target.dataset.syncPrice;
+      const box = findMarketBox(el.boxPicker.value);
+      if (!box || !Object.hasOwn(autoPrices, field)) return;
+      autoPrices[field] = true;
+      syncPrices(box);
       update();
     });
   }
@@ -595,9 +643,6 @@ export function initSellComparePage(activePageId = 'home') {
     update();
   });
 
-  // 自分でフリマ価格を変えたら、参考価格ではなくなる
-  el.fleaPrice.addEventListener('input', () => setFleaReferenceTag(false));
-
   [
     el.itemName,
     el.fleaPrice,
@@ -608,7 +653,10 @@ export function initSellComparePage(activePageId = 'home') {
     el.effortCost,
   ]
     .filter(Boolean)
-    .forEach((input) => input.addEventListener('input', update));
+    .forEach((input) => input.addEventListener('input', () => {
+      markManual(input);
+      update();
+    }));
 
   if (el.includeWithdrawalFee) {
     el.includeWithdrawalFee.addEventListener('change', update);
@@ -635,9 +683,11 @@ export function initSellComparePage(activePageId = 'home') {
           });
           document.querySelector('[data-market-update]').hidden = false;
         }
-        // 前回選んでいたBOXは表示だけ戻す（入力済みの価格は上書きしない）
-        if (pendingBoxId && currentItemPreset === 'box') selectBox(pendingBoxId, false);
-        pendingBoxId = '';
+        if (pendingBoxId && currentItemPreset === 'box') {
+          selectBox(pendingBoxId, { restore: true });
+          pendingBoxId = '';
+          update();
+        }
       })
       .catch(() => {
         setBoxPickerMessage('相場を読み込めませんでした（価格は手入力）');
