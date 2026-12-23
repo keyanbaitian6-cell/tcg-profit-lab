@@ -31,7 +31,7 @@ Gemini・Codex・Claudeが、担当範囲、作業結果、次に必要な対応
 
 ### 2026-12-23｜Claude｜計算ツールを本リポジトリに一本化
 
-- 状態：作業ブランチ `claude/happy-albattani-2lhe2g` まで。`main` への反映と公開はしていない。基準は `72520c3`。一本化の方針と、下の移植をしてから転送に切り替える順番は、利用者が承認済み。
+- 状態：完了・公開済み。利用者の承認を得て、12/23 に `main` へ反映した（`d891043`）。基準は `72520c3`。デプロイ（[Actions run 51346761139](https://github.com/keyanbaitian6-cell/tcg-profit-lab/actions/runs/51346761139)）は成功。続けて `pokeca-price-compare` の転送（`e9e6832`、[run 51347085016](https://github.com/keyanbaitian6-cell/pokeca-price-compare/actions/runs/51347085016)）も公開した。一本化の方針と、下の移植をしてから転送に切り替える順番は、利用者が承認済み。
 - 経緯：同じ計算ツールが `pokeca-price-compare` の `site/` でも公開されていて、そちらは12/23に計算・画面・SEOが全面的に改修された（[`3289d6f`](https://github.com/keyanbaitian6-cell/pokeca-price-compare/commit/3289d6f0d071c81527e7f9928d98a0219aae3e67)）。広告リンクと Search Console の確認ファイルがある本リポジトリを本サイトとし、改修の内容をこちらへ移した。
 - 移したもの：計算エンジンと料率、全ページの画面、[運営者情報](about.html)、共有用の画像、試験。
 - 本リポジトリから残したもの：
@@ -47,8 +47,7 @@ Gemini・Codex・Claudeが、担当範囲、作業結果、次に必要な対応
   - `npm run test:e2e`（Playwright。CIには入れていない）は53件すべて成功。全ページを320〜1280pxの5つの幅で開き、横はみ出しとエラーがないことも見ている。相場データは見本（[test/fixtures/market_index.json](test/fixtures/market_index.json)）を使う。
 - 未確認事項・引き継ぎ：
   - PSAのバリュー料金は、改修版に合わせて4,980円（12/2改定）になった。PSA公式の案内での確認はまだできていない。
-  - 公開後に、公開版で相場の読み込み、広告リンク、BOX管理の保存内容を確かめる。
-  - 公開は、本リポジトリ → `pokeca-price-compare`（計算ページを転送に変える同名ブランチ）の順に行う。
+  - 公開版の画面は、作業環境から開けないため未確認。相場の読み込み、旧URLからの移動、広告リンク、BOX管理の保存内容を確かめる。
 
 ### 2026-12-18｜Codex｜再訪時にBOXの自動入力額と手取りを更新
 
