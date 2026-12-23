@@ -29,6 +29,14 @@ Gemini・Codex・Claudeが、担当範囲、作業結果、次に必要な対応
 
 ## 作業報告
 
+### 2026-12-23｜Claude｜計算ツールを本リポジトリに一本化
+
+- 状態：作業ブランチ `claude/happy-albattani-2lhe2g` まで。`main` への反映と公開はしていない。基準は `72520c3`。
+- 同じ計算ツールが `pokeca-price-compare` の `site/` でも公開されていた。広告リンクと11/28以降の改良がある本リポジトリを本サイトとし、`site/` 側の計算ページは、`?name=` などの値を保って本サイトへ転送する形にした（[pokeca-price-compare の同名ブランチ](https://github.com/keyanbaitian6-cell/pokeca-price-compare/tree/claude/happy-albattani-2lhe2g)）。相場表 `market/` は今のURLのまま。
+- 本リポジトリの変更は、計算ページ5枚のフッターに相場表へのリンクを足しただけ。
+- `npm test` は21件すべて成功。Chromiumの390px・1280px幅で、両サイトを本番と同じURLに見立てて次を確認した：相場表の「フリマ比較」から価格が入ること、旧URLの値が引き継がれること、旧サイトで保存した保有BOXが表示されること、横はみ出しとエラーがないこと、JavaScriptが無効でも転送されること。
+- 引き継ぎ：公開は、本リポジトリ → `pokeca-price-compare` の順に行う。逆にすると、先に転送だけが動く。
+
 ### 2026-12-18｜Codex｜再訪時にBOXの自動入力額と手取りを更新
 
 - 基準は `main` の `34665fc`。[相場取得](https://github.com/keyanbaitian6-cell/pokeca-price-compare/actions/runs/50279056784)と[配信](https://github.com/keyanbaitian6-cell/pokeca-price-compare/actions/runs/50279569534)は成功。公開版で、前日の自動入力額が残り、更新日と計算に使う金額が一致しない現象を再現した。
