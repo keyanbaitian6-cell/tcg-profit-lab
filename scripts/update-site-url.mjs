@@ -60,14 +60,22 @@ const targetFiles = [
 
 console.log(`公開URL変更: ${oldBaseUrl} -> ${newBaseUrl}${dryRun ? ' (dry-run)' : ''}`);
 
+// 404.html だけは、どの階層から開いても崩れないようにドメイン以下の絶対パスで書いている
+const pathOf = (baseUrl) => `${new URL(`${baseUrl}/`).pathname}`;
+const notFoundPath = path.join(rootDir, '404.html');
+
 let changedCount = 0;
 for (const filePath of targetFiles) {
   if (!fs.existsSync(filePath)) continue;
   const original = fs.readFileSync(filePath, 'utf8');
-  if (!original.includes(oldBaseUrl)) continue;
+  const [from, to] =
+    filePath === notFoundPath
+      ? [`="${pathOf(oldBaseUrl)}`, `="${pathOf(newBaseUrl)}`]
+      : [oldBaseUrl, newBaseUrl];
+  if (!original.includes(from)) continue;
 
-  const occurrences = original.split(oldBaseUrl).length - 1;
-  const updated = original.split(oldBaseUrl).join(newBaseUrl);
+  const occurrences = original.split(from).length - 1;
+  const updated = original.split(from).join(to);
   const relPath = path.relative(rootDir, filePath);
 
   if (!dryRun) {

@@ -1,0 +1,421 @@
+{
+ "schema_version": 2,
+ "as_of_date": "2026-12-23",
+ "items": [
+  {
+   "id": "ハドウシーカー",
+   "name": "ハドウシーカー",
+   "series": "MEGA",
+   "set_code": "M7",
+   "release_date": "2026-11-27",
+   "msrp_yen": 6000,
+   "msrp_ratio": 0.97,
+   "msrp_diff_yen": -200,
+   "high_yen": 5800,
+   "median_yen": 5600,
+   "low_yen": 5500,
+   "second_best_yen": 5600,
+   "top_lead_yen": 200,
+   "spread_yen": 300,
+   "spread_rate": 0.0517,
+   "store_count": 5,
+   "condition_inferred": false,
+   "no_shrink_high_yen": 5600,
+   "no_shrink_gap_yen": 200,
+   "no_shrink_gap_rate": 0.0345,
+   "prev_diff_yen": 200,
+   "week_diff_yen": -200,
+   "mercari_break_even_yen": 7155,
+   "yahoo_break_even_yen": 6778,
+   "trend": [
+    {
+     "date": "2026-12-22",
+     "price": 5600
+    },
+    {
+     "date": "2026-12-23",
+     "price": 5800
+    }
+   ]
+  },
+  {
+   "id": "メガブレイブ",
+   "name": "メガブレイブ",
+   "series": "MEGA",
+   "set_code": "M1L",
+   "release_date": "2025-08-01",
+   "msrp_yen": 5400,
+   "msrp_ratio": 1.46,
+   "msrp_diff_yen": 2500,
+   "high_yen": 7900,
+   "median_yen": 7000,
+   "low_yen": 6000,
+   "second_best_yen": 7600,
+   "top_lead_yen": 300,
+   "spread_yen": 1900,
+   "spread_rate": 0.2405,
+   "store_count": 5,
+   "condition_inferred": false,
+   "no_shrink_high_yen": 6600,
+   "no_shrink_gap_yen": 1300,
+   "no_shrink_gap_rate": 0.1646,
+   "prev_diff_yen": -100,
+   "week_diff_yen": -400,
+   "mercari_break_even_yen": 9488,
+   "yahoo_break_even_yen": 8989,
+   "trend": [
+    {
+     "date": "2026-12-22",
+     "price": 8000
+    },
+    {
+     "date": "2026-12-23",
+     "price": 7900
+    }
+   ]
+  },
+  {
+   "id": "バトルパートナーズ",
+   "name": "バトルパートナーズ",
+   "series": "SV",
+   "set_code": "SV9",
+   "release_date": "2025-01-24",
+   "msrp_yen": 5400,
+   "msrp_ratio": 1.69,
+   "msrp_diff_yen": 3700,
+   "high_yen": 9100,
+   "median_yen": 8400,
+   "low_yen": 6400,
+   "second_best_yen": 9100,
+   "top_lead_yen": 0,
+   "spread_yen": 2700,
+   "spread_rate": 0.2967,
+   "store_count": 6,
+   "condition_inferred": false,
+   "no_shrink_high_yen": 8300,
+   "no_shrink_gap_yen": 800,
+   "no_shrink_gap_rate": 0.0879,
+   "prev_diff_yen": -50,
+   "week_diff_yen": 1100,
+   "mercari_break_even_yen": 10822,
+   "yahoo_break_even_yen": 10252,
+   "trend": [
+    {
+     "date": "2026-12-22",
+     "price": 9150
+    },
+    {
+     "date": "2026-12-23",
+     "price": 9100
+    }
+   ]
+  },
+  {
+   "id": "テラスタルフェスex",
+   "name": "テラスタルフェスex",
+   "series": "SV",
+   "set_code": "SV8a",
+   "release_date": "2024-12-06",
+   "msrp_yen": 5500,
+   "msrp_ratio": 2.89,
+   "msrp_diff_yen": 10400,
+   "high_yen": 15900,
+   "median_yen": 15000,
+   "low_yen": 14500,
+   "second_best_yen": 15700,
+   "top_lead_yen": 200,
+   "spread_yen": 1400,
+   "spread_rate": 0.0881,
+   "store_count": 7,
+   "condition_inferred": false,
+   "no_shrink_high_yen": 14500,
+   "no_shrink_gap_yen": 1400,
+   "no_shrink_gap_rate": 0.0881,
+   "prev_diff_yen": -350,
+   "week_diff_yen": 800,
+   "mercari_break_even_yen": 18377,
+   "yahoo_break_even_yen": 17410,
+   "trend": [
+    {
+     "date": "2026-12-22",
+     "price": 16250
+    },
+    {
+     "date": "2026-12-23",
+     "price": 15900
+    }
+   ]
+  },
+  {
+   "id": "151",
+   "name": "ポケモンカード151",
+   "series": "SV",
+   "set_code": "SV2a",
+   "release_date": "2023-06-16",
+   "msrp_yen": 5800,
+   "msrp_ratio": 7.3,
+   "msrp_diff_yen": 36550,
+   "high_yen": 42350,
+   "median_yen": 40000,
+   "low_yen": 35000,
+   "second_best_yen": 41000,
+   "top_lead_yen": 1350,
+   "spread_yen": 7350,
+   "spread_rate": 0.1736,
+   "store_count": 5,
+   "condition_inferred": false,
+   "no_shrink_high_yen": 35000,
+   "no_shrink_gap_yen": 7350,
+   "no_shrink_gap_rate": 0.1736,
+   "prev_diff_yen": -400,
+   "week_diff_yen": 350,
+   "mercari_break_even_yen": 47766,
+   "yahoo_break_even_yen": 45252,
+   "trend": [
+    {
+     "date": "2026-12-22",
+     "price": 42750
+    },
+    {
+     "date": "2026-12-23",
+     "price": 42350
+    }
+   ]
+  },
+  {
+   "id": "スカーレットex",
+   "name": "スカーレットex",
+   "series": "SV",
+   "set_code": "SV1S",
+   "release_date": "2023-01-20",
+   "msrp_yen": 5400,
+   "msrp_ratio": 2.67,
+   "msrp_diff_yen": 9000,
+   "high_yen": 14400,
+   "median_yen": 13300,
+   "low_yen": 9500,
+   "second_best_yen": 14150,
+   "top_lead_yen": 250,
+   "spread_yen": 4900,
+   "spread_rate": 0.3403,
+   "store_count": 5,
+   "condition_inferred": false,
+   "no_shrink_high_yen": 12000,
+   "no_shrink_gap_yen": 2400,
+   "no_shrink_gap_rate": 0.1667,
+   "prev_diff_yen": 0,
+   "week_diff_yen": 900,
+   "mercari_break_even_yen": 16711,
+   "yahoo_break_even_yen": 15831,
+   "trend": [
+    {
+     "date": "2026-12-22",
+     "price": 14400
+    },
+    {
+     "date": "2026-12-23",
+     "price": 14400
+    }
+   ]
+  },
+  {
+   "id": "バイオレットex",
+   "name": "バイオレットex",
+   "series": "SV",
+   "set_code": "SV1V",
+   "release_date": "2023-01-20",
+   "msrp_yen": 5400,
+   "msrp_ratio": 1.68,
+   "msrp_diff_yen": 3650,
+   "high_yen": 9050,
+   "median_yen": 8800,
+   "low_yen": 6400,
+   "second_best_yen": 9000,
+   "top_lead_yen": 50,
+   "spread_yen": 2650,
+   "spread_rate": 0.2928,
+   "store_count": 5,
+   "condition_inferred": false,
+   "no_shrink_high_yen": 8300,
+   "no_shrink_gap_yen": 750,
+   "no_shrink_gap_rate": 0.0829,
+   "prev_diff_yen": -100,
+   "week_diff_yen": -50,
+   "mercari_break_even_yen": 10766,
+   "yahoo_break_even_yen": 10199,
+   "trend": [
+    {
+     "date": "2026-12-22",
+     "price": 9150
+    },
+    {
+     "date": "2026-12-23",
+     "price": 9050
+    }
+   ]
+  },
+  {
+   "id": "スペースジャグラー",
+   "name": "スペースジャグラー",
+   "series": "S&S",
+   "set_code": "S10P",
+   "release_date": "2022-04-08",
+   "msrp_yen": 4950,
+   "msrp_ratio": 3.03,
+   "msrp_diff_yen": 10050,
+   "high_yen": 15000,
+   "median_yen": 12300,
+   "low_yen": 11500,
+   "second_best_yen": 13100,
+   "top_lead_yen": 1900,
+   "spread_yen": 3500,
+   "spread_rate": 0.2333,
+   "store_count": 4,
+   "condition_inferred": true,
+   "no_shrink_high_yen": null,
+   "no_shrink_gap_yen": null,
+   "no_shrink_gap_rate": null,
+   "prev_diff_yen": 2250,
+   "week_diff_yen": 1900,
+   "mercari_break_even_yen": 17377,
+   "yahoo_break_even_yen": 16463,
+   "trend": [
+    {
+     "date": "2026-12-22",
+     "price": 12750
+    },
+    {
+     "date": "2026-12-23",
+     "price": 15000
+    }
+   ]
+  },
+  {
+   "id": "伝説の鼓動",
+   "name": "伝説の鼓動",
+   "series": "S&S",
+   "set_code": "S3a",
+   "release_date": "2020-07-10",
+   "msrp_yen": 5200,
+   "msrp_ratio": 5.48,
+   "msrp_diff_yen": 23300,
+   "high_yen": 28500,
+   "median_yen": 27000,
+   "low_yen": 25500,
+   "second_best_yen": 25500,
+   "top_lead_yen": 3000,
+   "spread_yen": 3000,
+   "spread_rate": 0.1053,
+   "store_count": 2,
+   "condition_inferred": false,
+   "no_shrink_high_yen": null,
+   "no_shrink_gap_yen": null,
+   "no_shrink_gap_rate": null,
+   "prev_diff_yen": 0,
+   "week_diff_yen": 2500,
+   "mercari_break_even_yen": 32377,
+   "yahoo_break_even_yen": 30673,
+   "trend": [
+    {
+     "date": "2026-12-22",
+     "price": 28500
+    },
+    {
+     "date": "2026-12-23",
+     "price": 28500
+    }
+   ]
+  },
+  {
+   "id": "neo 第4弾闇 そして光へ",
+   "name": "neo 第4弾闇 そして光へ",
+   "series": "旧裏・その他",
+   "set_code": "",
+   "release_date": "",
+   "msrp_yen": null,
+   "msrp_ratio": null,
+   "msrp_diff_yen": null,
+   "high_yen": 43000000,
+   "median_yen": 43000000,
+   "low_yen": 43000000,
+   "second_best_yen": null,
+   "top_lead_yen": null,
+   "spread_yen": 0,
+   "spread_rate": 0.0,
+   "store_count": 1,
+   "condition_inferred": false,
+   "no_shrink_high_yen": null,
+   "no_shrink_gap_yen": null,
+   "no_shrink_gap_rate": null,
+   "prev_diff_yen": 0,
+   "week_diff_yen": 0,
+   "mercari_break_even_yen": 47778488,
+   "yahoo_break_even_yen": 45263831,
+   "trend": [
+    {
+     "date": "2026-12-22",
+     "price": 43000000
+    },
+    {
+     "date": "2026-12-23",
+     "price": 43000000
+    }
+   ]
+  }
+ ],
+ "summary": {},
+ "highlights": {
+  "week_gainers": [
+   {
+    "product_name": "スペースジャグラー",
+    "latest_price_yen": 15000,
+    "reference_price_yen": 13100,
+    "reference_date": "2026-12-16",
+    "diff_yen": 1900,
+    "diff_rate": 0.145
+   },
+   {
+    "product_name": "バトルパートナーズ",
+    "latest_price_yen": 9100,
+    "reference_price_yen": 8000,
+    "reference_date": "2026-12-16",
+    "diff_yen": 1100,
+    "diff_rate": 0.1375
+   },
+   {
+    "product_name": "伝説の鼓動",
+    "latest_price_yen": 28500,
+    "reference_price_yen": 26000,
+    "reference_date": "2026-12-16",
+    "diff_yen": 2500,
+    "diff_rate": 0.0962
+   }
+  ],
+  "week_losers": [
+   {
+    "product_name": "スペシャル ポケモンセンタートウホク",
+    "latest_price_yen": 7500,
+    "reference_price_yen": 9300,
+    "reference_date": "2026-12-16",
+    "diff_yen": -1800,
+    "diff_rate": -0.1935
+   },
+   {
+    "product_name": "スペシャル ポケモンセンターフクオカ",
+    "latest_price_yen": 7500,
+    "reference_price_yen": 9300,
+    "reference_date": "2026-12-16",
+    "diff_yen": -1800,
+    "diff_rate": -0.1935
+   },
+   {
+    "product_name": "プレミアムトレーナー",
+    "latest_price_yen": 7000,
+    "reference_price_yen": 8000,
+    "reference_date": "2026-12-16",
+    "diff_yen": -1000,
+    "diff_rate": -0.125
+   }
+  ]
+ }
+}

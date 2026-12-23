@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { MARKET_INDEX_URL, normalizeMarketIndex, fetchMarketIndex } from '../js/market-data.js';
 import {
-  MARKET_INDEX_URL,
-  normalizeMarketIndex,
-  loadMarketIndex,
   boxPriceUpdates,
+  groupBoxesByRelease,
   formatMonthDay,
   formatReleaseMonth,
   FLEA_MARKUP_MIN_PCT,
@@ -27,67 +26,62 @@ const sample = {
   ],
 };
 
-test('normalizeMarketIndex lists series and boxes newest first, undated last', () => {
+test('相場データは、シリーズもBOXも新しい順に並び、発売日のないものは最後になる', () => {
   const data = normalizeMarketIndex(sample);
-  assert.equal(data.asOf, '2026-11-27');
+  assert.equal(data.asOfDate, '2026-11-27');
+  const groups = groupBoxesByRelease(data.items);
   assert.deepEqual(
-    data.groups.map((g) => g.label),
-    ['MEGA', 'SV', '旧裏・その他']
+    groups.map((g) => [g.label, g.items.map((b) => b.name)]),
+    [
+      ['MEGA', ['ハドウシーカー', 'メガブレイブ']],
+      ['SV', ['スカーレットex', 'バイオレットex']], // 同日発売は弾番号順（SV1S → SV1V）
+      ['旧裏・その他', ['日付なし']],
+    ]
   );
-  assert.deepEqual(
-    data.groups[0].boxes.map((b) => b.name),
-    ['ハドウシーカー', 'メガブレイブ']
-  );
-  assert.deepEqual(
-    data.groups[1].boxes.map((b) => b.name),
-    ['スカーレットex', 'バイオレットex'] // 同日発売は弾番号順（SV1S → SV1V）
-  );
-  assert.equal(data.boxes[data.boxes.length - 1].name, '日付なし');
-  const scarlet = data.boxes.find((b) => b.id === 'スカーレットex');
-  assert.equal(scarlet.buybackHigh, 13500);
-  assert.equal(scarlet.buybackMedian, 13400);
-  assert.equal(scarlet.conditionInferred, true);
-  assert.ok(!data.boxes.some((b) => b.name === '価格なし' || b.name === '重複'));
-  assert.equal(data.boxes.find((b) => b.name === '日付なし').releaseDate, '');
 });
 
-test('normalizeMarketIndex rejects unexpected data', () => {
+test('価格のないBOXと重複したBOXは除き、形式が違うデータは拒む', () => {
+  const { items } = normalizeMarketIndex(sample);
+  assert.equal(items.length, 5);
+  assert.equal(items.find((b) => b.id === 'スカーレットex').high_yen, 13500);
+  assert.throws(() => normalizeMarketIndex({}));
   assert.throws(() => normalizeMarketIndex(null));
-  assert.throws(() => normalizeMarketIndex({ items: 'x' }));
+  assert.equal(normalizeMarketIndex({ ...sample, as_of_date: '不明' }).asOfDate, '');
 });
 
-test('loadMarketIndex fetches the public index and reports HTTP errors', async () => {
+test('相場表の公開JSONを読み、取得に失敗したら例外にする', async () => {
   let requested = '';
-  const ok = await loadMarketIndex(async (url) => {
+  const ok = await fetchMarketIndex(async (url) => {
     requested = url;
     return { ok: true, json: async () => sample };
   });
   assert.equal(requested, MARKET_INDEX_URL);
-  assert.equal(ok.boxes.length, 5);
-  await assert.rejects(() => loadMarketIndex(async () => ({ ok: false, status: 404 })));
+  assert.equal(ok.items.length, 5);
+  await assert.rejects(() => fetchMarketIndex(async () => ({ ok: false, status: 404 })));
 });
 
 test('formatting helpers', () => {
   assert.equal(formatMonthDay('2026-11-08'), '11/8');
   assert.equal(formatReleaseMonth('2023-01-20'), '2023/01');
   assert.equal(formatReleaseMonth(''), '');
+  assert.equal(formatMonthDay(''), '');
 });
 
 test('買取価格が全件欠落したときは相場の取得失敗として扱う', async () => {
   const empty = { ...sample, items: [{ name: '価格なし', high_yen: null }] };
-  await assert.rejects(() => loadMarketIndex(async () => ({ ok: true, json: async () => empty })), /利用できる買取相場/);
+  await assert.rejects(() => fetchMarketIndex(async () => ({ ok: true, json: async () => empty })), /利用できる買取相場/);
 });
 
 test('再訪時は選択中のBOXの新しい最高値から両方の自動入力額を再計算する', () => {
   const auto = { buybackPrice: true, fleaPrice: true };
-  const box = { id: 'ハドウシーカー', buybackHigh: 6050 };
+  const box = { id: 'ハドウシーカー', high_yen: 6050 };
   assert.deepEqual(boxPriceUpdates(box, auto), { buybackPrice: 6050, fleaPrice: 6800 });
-  assert.deepEqual(boxPriceUpdates({ ...box, buybackHigh: 6200 }, auto), { buybackPrice: 6200, fleaPrice: 7000 });
+  assert.deepEqual(boxPriceUpdates({ ...box, high_yen: 6200 }, auto), { buybackPrice: 6200, fleaPrice: 7000 });
   assert.deepEqual(boxPriceUpdates(null, auto), {});
 });
 
 test('手入力した欄や入力元が不明な旧版の保存額は上書きしない', () => {
-  const box = { id: 'ハドウシーカー', buybackHigh: 6200 };
+  const box = { id: 'ハドウシーカー', high_yen: 6200 };
   assert.deepEqual(boxPriceUpdates(box, { buybackPrice: true, fleaPrice: false }), { buybackPrice: 6200 });
   assert.deepEqual(boxPriceUpdates(box, { buybackPrice: false, fleaPrice: true }), { fleaPrice: 7000 });
   assert.deepEqual(boxPriceUpdates(box, { buybackPrice: false, fleaPrice: false }), {});

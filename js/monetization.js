@@ -19,7 +19,7 @@ export const SITE_CONFIG = {
   operatorName: 'トレカ損益ラボ運営',
   xHandle: '', // 例: '@your_x_handle'（設定するとフッターとシェア文に反映）
   contactUrl: '', // 例: 'https://forms.gle/xxxxx'（GoogleフォームやXプロフィールURL）
-  lastUpdated: '2026-11-28',
+  lastUpdated: '2026-12-23',
 };
 
 export const ADSENSE_CONFIG = {
@@ -91,7 +91,7 @@ export const AFFILIATE_OFFERS = {
     {
       title: 'PSA提出の必須アイテム（カードセーバー1＋スリーブ）',
       badge: '提出規格対応',
-      description: 'PSA公式が推奨するセミリジッドホルダー（カードセーバー1）。まとめ買いで1枚あたりの提出コストを抑えられます。',
+      description: 'PSAへの提出で使う、セミリジッドホルダー（カードセーバー1）と透明スリーブ。まとめて買うと、1枚あたりの費用を抑えられます。',
       ctaText: 'PSA提出用サプライを見る',
       url: '', // ← Amazonアソシエイト等のリンク
       provider: 'Amazonアソシエイト等',
@@ -118,7 +118,7 @@ export const AFFILIATE_OFFERS = {
     {
       title: '引き当てた高額カードをすぐ現金化したい場合',
       badge: '出口戦略',
-      description: '相場が下がる前に宅配買取やフリマで利益確定すると、収支が安定します。',
+      description: '当たったカードは、買取とフリマの手取りを比べてから売ると、売り急ぎの損を避けられます。',
       ctaText: 'ふるいち トレカ買取を見る',
       url: 'https://px.a8.net/svt/ejp?a8mat=4BGVYB+7E4TQA+5W1M+BWVTE',
       pixelUrl: 'https://www18.a8.net/0.gif?a8mat=4BGVYB+7E4TQA+5W1M+BWVTE',

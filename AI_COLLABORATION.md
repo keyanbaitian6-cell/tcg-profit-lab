@@ -31,11 +31,24 @@ Gemini・Codex・Claudeが、担当範囲、作業結果、次に必要な対応
 
 ### 2026-12-23｜Claude｜計算ツールを本リポジトリに一本化
 
-- 状態：作業ブランチ `claude/happy-albattani-2lhe2g` まで。`main` への反映と公開はしていない。基準は `72520c3`。
-- 同じ計算ツールが `pokeca-price-compare` の `site/` でも公開されていた。広告リンクと11/28以降の改良がある本リポジトリを本サイトとし、`site/` 側の計算ページは、`?name=` などの値を保って本サイトへ転送する形にした（[pokeca-price-compare の同名ブランチ](https://github.com/keyanbaitian6-cell/pokeca-price-compare/tree/claude/happy-albattani-2lhe2g)）。相場表 `market/` は今のURLのまま。
-- 本リポジトリの変更は、計算ページ5枚のフッターに相場表へのリンクを足しただけ。
-- `npm test` は21件すべて成功。Chromiumの390px・1280px幅で、両サイトを本番と同じURLに見立てて次を確認した：相場表の「フリマ比較」から価格が入ること、旧URLの値が引き継がれること、旧サイトで保存した保有BOXが表示されること、横はみ出しとエラーがないこと、JavaScriptが無効でも転送されること。
-- 引き継ぎ：公開は、本リポジトリ → `pokeca-price-compare` の順に行う。逆にすると、先に転送だけが動く。
+- 状態：作業ブランチ `claude/happy-albattani-2lhe2g` まで。`main` への反映と公開はしていない。基準は `72520c3`。一本化の方針と、下の移植をしてから転送に切り替える順番は、利用者が承認済み。
+- 経緯：同じ計算ツールが `pokeca-price-compare` の `site/` でも公開されていて、そちらは12/23に計算・画面・SEOが全面的に改修された（[`3289d6f`](https://github.com/keyanbaitian6-cell/pokeca-price-compare/commit/3289d6f0d071c81527e7f9928d98a0219aae3e67)）。広告リンクと Search Console の確認ファイルがある本リポジトリを本サイトとし、改修の内容をこちらへ移した。
+- 移したもの：計算エンジンと料率、全ページの画面、[運営者情報](about.html)、共有用の画像、試験。
+- 本リポジトリから残したもの：
+  - A8.netの2案件と計測画像、Amazonの2商品と表示文、リンクの `rel`、買取店が有利なときに保管用品も出す動き。 [js/monetization.js](js/monetization.js) · [js/common.js](js/common.js)
+  - BOXを発売日の新しい順に選べること、フリマ参考価格（買取最高値の5〜15%増し）、再訪時の自動更新と手入力の保護、相場の更新日の表示。選択欄は、改修版の検索欄と1つにまとめた。 [js/page-sell-compare.js](js/page-sell-compare.js) · [js/box-catalog.js](js/box-catalog.js)
+- 変えたこと：
+  - 参考価格で判定しているときは、結果に「フリマは参考価格」と出す。
+  - 相場JSONの読み込みを [js/market-data.js](js/market-data.js) の1か所にまとめた。相場表は引き続き `pokeca-price-compare` にある。
+  - お問い合わせ先は、`contactUrl` が空の間は本リポジトリの Issues になる。
+  - `404.html` は絶対パスなので、`npm run update-url` で一緒に書き換わるようにした。
+- 確認したこと（ローカルのみ）：
+  - `npm test` は84件すべて成功。
+  - `npm run test:e2e`（Playwright。CIには入れていない）は53件すべて成功。全ページを320〜1280pxの5つの幅で開き、横はみ出しとエラーがないことも見ている。相場データは見本（[test/fixtures/market_index.json](test/fixtures/market_index.json)）を使う。
+- 未確認事項・引き継ぎ：
+  - PSAのバリュー料金は、改修版に合わせて4,980円（12/2改定）になった。PSA公式の案内での確認はまだできていない。
+  - 公開後に、公開版で相場の読み込み、広告リンク、BOX管理の保存内容を確かめる。
+  - 公開は、本リポジトリ → `pokeca-price-compare`（計算ページを転送に変える同名ブランチ）の順に行う。
 
 ### 2026-12-18｜Codex｜再訪時にBOXの自動入力額と手取りを更新
 

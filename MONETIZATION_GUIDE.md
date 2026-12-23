@@ -12,7 +12,7 @@
 npm run update-url -- https://あなたの公開URL
 ```
 ※ `--dry-run` を付けると変更予定のファイル・箇所を事前確認できます。
-`js/monetization.js` の `SITE_CONFIG.siteUrl`、各HTMLの `canonical` / `og:url` / `og:image` / JSON-LD `url`、`robots.txt`、`sitemap.xml` を一括更新します。
+`js/monetization.js` の `SITE_CONFIG.siteUrl`、各HTMLの `canonical` / `og:url` / `og:image` / JSON-LD `url`、`robots.txt`、`sitemap.xml`、`404.html` の絶対パスを一括更新します。
 
 ### 方法A：GitHub Pages（最短・完全無料）
 1. リポジトリの GitHub ページを開く → **Settings → Pages**

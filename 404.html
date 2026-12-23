@@ -5,19 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ページが見つかりません｜トレカ損益ラボ</title>
   <meta name="robots" content="noindex">
-  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./css/style.css">
+  <link rel="icon" href="/tcg-profit-lab/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/tcg-profit-lab/css/style.css">
 </head>
 <body>
-  <main class="container" style="max-width:640px;padding-top:72px;">
-    <section class="panel" style="text-align:center;padding:40px 28px;">
-      <p class="hero-eyebrow">404 NOT FOUND</p>
+  <header class="site-header">
+    <div class="container header-top">
+      <a class="brand-link" href="/tcg-profit-lab/">
+        <img class="brand-mark" src="/tcg-profit-lab/assets/favicon.svg" alt="" width="28" height="28">
+        <span class="brand-name">トレカ損益ラボ</span>
+      </a>
+    </div>
+  </header>
+  <main id="main" class="container">
+    <section class="card not-found">
       <h1>ページが見つかりません</h1>
-      <p class="lead" style="margin:0 auto 24px;">URLが変更されたか、ページが移動した可能性があります。下のメニューから計算ツールをお選びください。</p>
-      <div class="action-row" style="justify-content:center;">
-        <a class="btn btn-primary" href="./index.html">トップページへ戻る</a>
-        <a class="btn btn-secondary" href="./sell-compare.html">フリマ vs 買取比較</a>
-      </div>
+      <p class="tool-lead">URLが変わったか、入力に間違いがある可能性があります。使いたいツールを選んでください。</p>
+      <ul class="not-found-links">
+          <li><a class="btn btn-secondary" href="/tcg-profit-lab/sell-compare.html">フリマと買取店の手取り比較</a></li>
+          <li><a class="btn btn-secondary" href="https://keyanbaitian6-cell.github.io/pokeca-price-compare/market/">未開封BOXの買取相場</a></li>
+          <li><a class="btn btn-secondary" href="/tcg-profit-lab/psa.html">PSA鑑定の損益計算</a></li>
+          <li><a class="btn btn-secondary" href="/tcg-profit-lab/oripa.html">オリパの還元率・爆死率計算</a></li>
+          <li><a class="btn btn-secondary" href="/tcg-profit-lab/portfolio.html">保有BOX・カードの損益管理</a></li>
+      </ul>
+      <p><a href="/tcg-profit-lab/">トップページへ</a></p>
     </section>
   </main>
 </body>
