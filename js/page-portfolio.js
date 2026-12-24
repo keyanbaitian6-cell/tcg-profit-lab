@@ -41,6 +41,7 @@ import {
   loadMarketIndex,
   marketPriceFor,
 } from './market-data.js';
+import { getAmazonKit } from './monetization.js';
 
 import { initSalesPanel, todayIso } from './portfolio-sales.js';
 
@@ -257,6 +258,18 @@ async function fillFromMarket() {
       : `${market.asOfDate}時点の買取参考高値は${formatYen(price)}${found.msrp_yen ? `、定価は${formatYen(found.msrp_yen)}` : ''}です。`;
 }
 
+/** 持っている種類に合う保管用品。1つも登録がないときは、BOX用を出す */
+function storageKitFor(holdings) {
+  const categories = new Set(holdings.map((i) => i.category));
+  const kits = [
+    [categories.size === 0 || categories.has('box'), 'storeBox'],
+    [categories.has('psa'), 'storePsa'],
+    [categories.has('single'), 'storeSingle'],
+    [true, 'storeAll'],
+  ];
+  return kits.filter(([isNeeded]) => isNeeded).flatMap(([, name]) => getAmazonKit(name)).slice(0, 3);
+}
+
 function render() {
   const summary = calculatePortfolioSummary(items);
 
@@ -374,11 +387,14 @@ function render() {
   const topItem = [...summary.items].sort((x, y) => y.pnl - x.pnl)[0];
   const isTakingProfit = topItem && topItem.pnl > 0;
   renderContextualRecommendation(el.recContainer, {
-    category: isTakingProfit && topItem.priceBasis === 'buyback' ? 'buyback' : 'supplies',
-    title: isTakingProfit ? '売り時を考えるときに' : 'カード・未開封BOXの保管用品',
+    category: isTakingProfit && topItem.priceBasis === 'buyback' ? 'buyback' : '',
+    itemType: topItem?.category,
+    title: isTakingProfit ? '売り時を考えるときに' : '売るまでの保管に',
     lead: isTakingProfit
       ? `いま含み益がいちばん大きいのは「${topItem.name}」（${formatYen(topItem.pnl, { signed: true })}）です。`
       : '',
+    kit: storageKitFor(summary.items),
+    kitTitle: isTakingProfit ? '売るまでの保管に' : '',
     fallbackTip: isTakingProfit
       ? '「売却比較」を押すと、フリマと買取店のどちらで売ると手取りが多いかを確認できます。相場の動きは相場ページの30日推移が参考になります。'
       : '未開封BOXは、シュリンクの破れ・角つぶれ・日焼けで査定が下がります。直射日光と湿気を避け、箱に重い物を載せずに保管しましょう。',

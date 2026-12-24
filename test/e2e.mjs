@@ -12,7 +12,7 @@ import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MARKET_INDEX_URL, MARKET_PAGE_URL, MARKET_HOLDINGS_KEY, findMarketItem } from '../js/market-data.js';
 import { fleaReferenceFor } from '../js/box-catalog.js';
-import { SITE_CONFIG } from '../js/monetization.js';
+import { AMAZON_TRACKING_ID, SITE_CONFIG } from '../js/monetization.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const SITE = fileURLToPath(new URL('../', import.meta.url));
@@ -207,7 +207,10 @@ check('売却比較: 参考価格のあいだは勝敗を断定せず、売値�
     assert.match(await page.locator('#verdictSub').textContent(), /参考価格/);
     assert.doesNotMatch(await page.locator('#stickyVerdictTitle').textContent(), /お得/);
     assert.doesNotMatch(await page.locator('#sellRecBox').textContent(), /この条件では/);
-    assert.equal(await page.locator('#sellRecBox .rec-item').count(), 4);
+    // 売値を決める前なので、買取サービスに加えて、そのBOXの出品価格も確かめられる
+    assert.equal(await page.locator('#sellRecBox .rec-item').count(), 1);
+    const priceLink = new URL(await page.locator('#sellRecBox .kit-item').first().getAttribute('href'));
+    assert.equal(priceLink.searchParams.get('k'), 'ポケモンカードゲーム テラスタルフェスex BOX');
     // 共有する文とリンクに、仮の金額を実際の売値のように載せない
     await page.locator('#sellCopyBtn').click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
@@ -285,22 +288,84 @@ check('相場表のリンクから来ると、BOXの情報と「参考価格を�
   });
 });
 
-check('広告: PR表記・計測画像・Amazonの表示文が出て、案件のリンクが正しい', () =>
+check('広告: 結果の下に、PR表記・計測画像・Amazonの表示文と、正しいリンクが出る', () =>
   withPage('', {}, async (page) => {
+    const box = page.locator('#sellRecBox');
     assert.ok(await page.locator('#prDisclosureBar').isVisible());
-    assert.ok(await page.locator('#sellRecBox .pr-tag').isVisible());
-    assert.match(await page.locator('#sellRecBox').textContent(), /Amazon のアソシエイトとして/);
-    const links = await page.locator('#sellRecBox .rec-item a').evaluateAll((els) => els.map((a) => [a.href, a.rel]));
-    assert.equal(links.length, 4);
-    for (const [href, rel] of links) {
-      assert.match(href, /^https:\/\/(px\.a8\.net|www\.amazon\.co\.jp)\//);
-      assert.equal(rel, 'sponsored nofollow noopener');
+    assert.match(await page.locator('#prDisclosureBar').innerText(), /アフィリエイト広告.*AIを使っています/);
+    assert.ok(await box.locator('.pr-tag').isVisible());
+    assert.match(await box.textContent(), /Amazon のアソシエイトとして/);
+    const linksOf = (selector) => box.locator(selector).evaluateAll((els) => els.map((a) => [a.href, a.rel, a.target]));
+    const offers = await linksOf('.rec-item a');
+    const supplies = await linksOf('.kit-item');
+    assert.equal(offers.length, 1);
+    assert.equal(supplies.length, 2);
+    for (const [href] of offers) assert.match(href, /^https:\/\/px\.a8\.net\/svt\/ejp\?a8mat=/);
+    for (const [href] of supplies) {
+      assert.ok(href.startsWith('https://www.amazon.co.jp/'), href);
+      assert.equal(new URL(href).searchParams.get('tag'), AMAZON_TRACKING_ID);
     }
-    assert.equal(await page.locator('#sellRecBox img.aff-pixel').count(), 2);
+    for (const [, rel, target] of [...offers, ...supplies]) {
+      assert.equal(rel, 'sponsored nofollow noopener');
+      assert.equal(target, '_blank');
+    }
+    assert.equal(await box.locator('img.aff-pixel').count(), 1);
     // 入力のたびに計測画像を読み直さない
-    await page.locator('#sellRecBox .rec-item').first().evaluate((node) => { node.dataset.kept = '1'; });
+    await box.locator('.rec-item').first().evaluate((node) => { node.dataset.kept = '1'; });
     await page.locator('#packingCost').evaluate((input) => { input.dispatchEvent(new Event('input', { bubbles: true })); });
-    assert.equal(await page.locator('#sellRecBox .rec-item[data-kept]').count(), 1);
+    assert.equal(await box.locator('.rec-item[data-kept]').count(), 1);
+  }));
+
+check('広告: 種類を替えると、買い取っているサービスと、合う用品に入れ替わる', () =>
+  withPage('sell-compare.html', {}, async (page) => {
+    const box = page.locator('#sellRecBox');
+    const expected = {
+      single: [/もえたく/, /ふるいち/, /トップローダー/],
+      psa: [/もえたく/, /鑑定ケース用スリーブ/],
+      bulk: [/もえたく/, /段ボール箱/],
+      box: [/もえたく/, /未開封BOX用ケース/],
+    };
+    for (const [type, patterns] of Object.entries(expected)) {
+      await page.locator(`[data-item-preset="${type}"]`).click();
+      await page.locator('#fleaPrice').fill('5000');
+      await page.locator('#buybackPrice').fill('20000');
+      const text = await box.textContent();
+      for (const pattern of patterns) assert.match(text, pattern, type);
+      if (type !== 'single') assert.doesNotMatch(text, /ふるいち/, type);
+      // フリマが得なら、買取サービスを勧めない
+      await page.locator('#fleaPrice').fill('40000');
+      assert.equal(await box.locator('.rec-item').count(), 0, type);
+      assert.ok((await box.locator('.kit-item').count()) >= 2, type);
+    }
+  }));
+
+check('広告: どの計算ページも、用品の一覧に印と表示文がつき、アイコンが読み込める', async () => {
+  const lists = { '': 1, 'sell-compare.html': 3, 'psa.html': 2, 'oripa.html': 1, 'portfolio.html': 1 };
+  for (const [path, count] of Object.entries(lists)) {
+    await withPage(path, {}, async (page) => {
+      assert.equal(await page.locator('[data-kit]:visible').count(), count, path);
+      assert.equal(await page.locator('[data-kit]:visible:empty').count(), 0, path);
+      assert.ok(await page.locator('[data-kit-only] .pr-tag').first().isVisible(), path);
+      assert.match(await page.locator('[data-kit-disclosure]:visible').textContent(), /Amazon のアソシエイトとして/, path);
+      const icon = await page.locator('.kit-icon use').first().evaluate(async (use) => {
+        const [file, id] = use.getAttribute('href').split('#');
+        const res = await fetch(file);
+        return res.ok && (await res.text()).includes(`id="${id}"`);
+      });
+      assert.ok(icon, path);
+    });
+  }
+});
+
+check('トップの「梱包のしかたを見る」から、梱包の説明が見出しごと見える', () =>
+  withPage('', {}, async (page) => {
+    await page.getByRole('link', { name: /梱包のしかたを見る/ }).first().click();
+    await page.waitForURL(/sell-compare\.html#packing$/);
+    await page.waitForFunction(() => {
+      const heading = document.getElementById('packingTitle').getBoundingClientRect();
+      const header = document.querySelector('.site-header').getBoundingClientRect();
+      return heading.top >= Math.max(header.bottom, 0) && heading.bottom < window.innerHeight;
+    });
   }));
 
 check('売却比較: 共有リンクを開くと同じ結果になる', () =>
@@ -499,6 +564,20 @@ check('相場データを読めない日でも、計算ツールは動く', asyn
   await withPage('portfolio.html', { blockMarket: true }, async (page) => {
     await page.locator('#pfLoadSampleBtn').click();
     assert.equal(await page.locator('.pf-item-card').count(), 3);
+  });
+});
+
+check('BOX管理: 持っている種類に合う保管用品と、買い取っているサービスだけが出る', async () => {
+  const holding = (name, category, currentPrice, priceBasis) => ({ id: name, name, category, condition: '', quantity: 1, buyPrice: 5000, currentPrice, priceBasis, note: '' });
+  const open = (holdings, fn) => withPage('portfolio.html', { storage: { tcg_profit_lab_portfolio_v1: holdings } }, async (page) => fn(await page.locator('#pfRecBox').textContent()));
+  await open([holding('ピカチュウ PSA10', 'psa', 30000, 'buyback')], (text) => {
+    assert.match(text, /もえたく/);
+    assert.match(text, /鑑定品の収納ケース/);
+    assert.doesNotMatch(text, /ふるいち|未開封BOX用ケース/);
+  });
+  await open([holding('ピカチュウ SAR', 'single', 30000, 'flea')], (text) => {
+    assert.match(text, /マグネットローダー/);
+    assert.doesNotMatch(text, /もえたく|ふるいち/);
   });
 });
 

@@ -30,6 +30,7 @@ import {
   loadJsonState,
 } from './common.js';
 import { MARKET_PAGE_URL, loadMarketIndex, findMarketItem, searchMarketItems } from './market-data.js';
+import { getAmazonBoxPrice, getAmazonKit } from './monetization.js';
 import {
   boxPriceUpdates,
   fleaMarkupPctFor,
@@ -40,6 +41,9 @@ import {
 } from './box-catalog.js';
 
 const STORAGE_KEY = 'tcg_profit_lab_sell_v2';
+
+/** 売るものの種類ごとの、発送や保管に使う用品 */
+const SHIPPING_KITS = { box: 'shipBox', single: 'shipSingle', psa: 'shipPsa', bulk: 'shipBulk' };
 
 /** 0円・未入力は空欄にする（0を消してから打つ手間をなくす） */
 const yenFieldValue = (value) => {
@@ -519,34 +523,42 @@ export function initSellComparePage(activePageId = 'home') {
         .join('');
     }
 
-    // 文脈連動おすすめ枠
+    // 文脈連動おすすめ枠。買取サービスは、いま選んでいる種類を扱うものだけを出す
     const marketLink = { href: MARKET_PAGE_URL, label: '未開封BOXの買取相場を見る' };
     const portfolioLink = { href: './portfolio.html', label: '保有BOXをまとめて管理' };
+    const packingLink = { href: activePageId === 'home' ? './sell-compare.html#packing' : '#packing', label: '梱包のしかたを見る' };
     const isBoxType = currentItemPreset === 'box' || currentItemPreset === 'bulk';
+    const typeLink = isBoxType ? marketLink : { href: './psa.html', label: 'PSA鑑定に出す場合の損益を見る' };
+    const supplies = getAmazonKit(SHIPPING_KITS[currentItemPreset]);
     if (res.mode === 'need_flea' || isReference || (isCompare && (res.winner === 'buyback' || res.isCloseCall))) {
       renderContextualRecommendation(el.recContainer, {
         category: 'buyback',
-        additionalCategory: 'supplies',
-        title: '宅配買取とカード・BOXの保管用品',
+        itemType: currentItemPreset,
+        title: '買取店に売るなら',
         lead:
           isCompare && !isReference && res.rawDiff < 0
             ? `この条件では、買取店の方が手取りで${formatYen(Math.abs(res.rawDiff))}多く残ります。`
             : '手間をかけずに売り切るなら、買取店が候補になります。',
+        // フリマの売値がまだ分からないBOXは、出品価格も確かめられるようにする
+        kit: [selectedBoxId && currentItemPreset === 'box' ? getAmazonBoxPrice(el.itemName?.value) : null, ...supplies],
+        kitTitle: '売る前・送る前に',
         fallbackTip:
           '同じ未開封BOXでも、店によって査定額に1割以上の差がつくことがあります。1店で決めず、相場の上限を確かめてから査定に出しましょう。',
-        links: isBoxType ? [marketLink, portfolioLink] : [{ href: './psa.html', label: 'PSA鑑定に出す場合の損益を見る' }],
+        links: isBoxType ? [marketLink, portfolioLink] : [typeLink],
       });
     } else {
       renderContextualRecommendation(el.recContainer, {
-        category: 'supplies',
-        title: '売却までのカード・BOX保管用品',
+        title: 'フリマで売るなら',
         lead:
           isCompare && res.winner === 'flea'
             ? `この条件では、${platformName}の方が手取りで${formatYen(res.rawDiff)}多く残ります。折れや潰れの返品を防ぐと、この差を守れます。`
             : '',
-        fallbackTip:
-          '手数料の低いYahoo!フリマ（5%）やmagi（7%）でも出品すると、メルカリ（10%）より手取りが増えます。値下げ相談が来たら、下の「値下げの限界」を確認してから返事をしましょう。',
-        links: isBoxType ? [marketLink] : [{ href: './psa.html', label: 'PSA鑑定に出す場合の損益を見る' }],
+        kit: supplies,
+        kitTitle: '送る前にそろえるもの',
+        fallbackTip: isCompare
+          ? ''
+          : '手数料の低いYahoo!フリマ（5%）やmagi（7%）でも出品すると、メルカリ（10%）より手取りが増えます。値下げ相談が来たら、下の「いくらまで値下げしてよいか」を確認してから返事をしましょう。',
+        links: [packingLink, typeLink],
       });
     }
 

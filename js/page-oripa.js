@@ -20,6 +20,7 @@ import {
   loadJsonState,
 } from './common.js';
 import { MARKET_PAGE_URL } from './market-data.js';
+import { getAmazonKit } from './monetization.js';
 
 initCommonChrome('oripa');
 
@@ -301,10 +302,14 @@ function update() {
 
   renderContextualRecommendation(el.recContainer, {
     category: 'oripa',
-    title: '引く前に確認したいこと',
+    additionalCategory: 'buyback',
+    itemType: 'single',
+    title: '当たったカードを売るなら',
+    kit: getAmazonKit('oripaHit'),
+    kitTitle: '売るまでの保管に',
     lead:
       cashoutProfit < 0
-        ? `この設定では、${sim.drawCount.toLocaleString('ja-JP')}口につき平均${formatYen(Math.abs(cashoutProfit))}が、楽しむための費用になります。`
+        ? `この設定では、当たりをすべて売っても、平均${formatYen(Math.abs(cashoutProfit))}は戻りません。この額は、楽しむための費用と考えましょう。`
         : '',
     fallbackTip:
       '総口数・残り口数・最低保証が書かれていないオリパは、還元率を計算できません。3つとも確認できるものを選び、先に予算の上限を決めておきましょう。',

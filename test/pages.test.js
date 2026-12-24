@@ -59,6 +59,7 @@ for (const [file, path] of Object.entries(PAGES)) {
       const resolved = new URL(target.split('?')[0], new URL(file, root));
       const found = resolved.pathname.endsWith('/') ? new URL('index.html', resolved) : resolved;
       assert.ok(existsSync(found), `${file} → ${url}`);
+      if (hash) assert.ok(readFileSync(found, 'utf8').includes(`id="${hash}"`), `${file} → ${url}`);
     }
   });
 

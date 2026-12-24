@@ -6,6 +6,7 @@ import {
   ADSENSE_CONFIG,
   hasActiveAffiliateLinks,
   getActiveOffers,
+  getAmazonKit,
   getTrackingPixelUrl,
 } from './monetization.js';
 import { MAX_YEN } from './calculators.js';
@@ -89,6 +90,7 @@ export function initCommonChrome(activePageId) {
 
   initNumberInputs();
   initAccordions();
+  initAmazonKits();
   initAdSenseSlots();
 }
 
@@ -229,65 +231,92 @@ function initAdSenseSlots() {
   });
 }
 
-/**
- * 計算結果に応じた文脈連動おすすめ枠
- * - 提携リンクが設定済み：結果に合わせたひと言（lead）＋PR表記つきの案件カード
- * - 未設定：実用ヒント（fallbackTip）＋サイト内の次の行動（links）
- */
-export function renderContextualRecommendation(container, { category, additionalCategory, title, lead = '', fallbackTip, links = [] }) {
-  if (!container) return;
-  const offers = [...getActiveOffers(category), ...getActiveOffers(additionalCategory)];
-  const linksHtml = links.length
-    ? `<div class="rec-links">${links
-        .map((l) => `<a class="btn btn-secondary btn-sm" href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a>`)
-        .join('')}</div>`
-    : '';
-  const leadHtml = lead ? `<p class="rec-tip rec-lead">${escapeHtml(lead)}</p>` : '';
+const AD_LINK_ATTRS = 'target="_blank" rel="sponsored nofollow noopener"';
+const KIT_ICONS_URL = new URL('../assets/kit-icons.svg', import.meta.url).pathname;
+const AMAZON_DISCLOSURE = `Amazon のアソシエイトとして、${SITE_CONFIG.operatorName}は適格販売により収入を得ています。`;
 
-  let html;
-  if (offers.length > 0) {
-    const itemsHtml = offers
-      .map(
-        (offer) => `
+/** Amazonの用品1件。行のどこを押しても商品を開ける */
+function kitItemHtml({ name, note, icon, url }) {
+  return `
+    <li>
+      <a class="kit-item" href="${escapeHtml(url)}" ${AD_LINK_ATTRS}>
+        <svg class="kit-icon" aria-hidden="true"><use href="${KIT_ICONS_URL}#${escapeHtml(icon)}"></use></svg>
+        <span class="kit-body"><span class="kit-name">${escapeHtml(name)}</span><span class="kit-note">${escapeHtml(note)}</span></span>
+        <span class="kit-cta">Amazon<span class="kit-cta-verb">で見る</span><span aria-hidden="true"> ↗</span></span>
+      </a>
+    </li>`;
+}
+
+/** HTMLに置いた data-kit の場所へ、Amazonの用品を並べる。設定がなければ、枠ごと出さない */
+function initAmazonKits() {
+  let shown = 0;
+  document.querySelectorAll('[data-kit]').forEach((list) => {
+    const items = getAmazonKit(list.dataset.kit);
+    list.innerHTML = items.map(kitItemHtml).join('');
+    list.hidden = items.length === 0;
+    shown += items.length;
+  });
+  document.querySelectorAll('[data-kit-disclosure]').forEach((el) => {
+    el.textContent = AMAZON_DISCLOSURE;
+    el.hidden = shown === 0;
+  });
+  // 用品がないときは「PR」の印や、用品だけの区画も消す
+  document.querySelectorAll('[data-kit-only]').forEach((el) => {
+    el.hidden = shown === 0;
+  });
+}
+
+/** 買取サービスなど、ASPの案件1件 */
+function offerHtml(offer) {
+  const pixelUrl = getTrackingPixelUrl(offer);
+  return `
       <div class="rec-item">
         <div class="rec-item-body">
           <h4>${escapeHtml(offer.title)} <span class="badge badge-gold">${escapeHtml(offer.badge)}</span></h4>
           <p>${escapeHtml(offer.description)}</p>
         </div>
-        <a class="btn btn-primary btn-sm" href="${escapeHtml(offer.url)}" target="_blank" rel="sponsored nofollow noopener">
+        <a class="btn btn-primary btn-sm" href="${escapeHtml(offer.url)}" ${AD_LINK_ATTRS}>
           ${escapeHtml(offer.ctaText)}<span aria-hidden="true"> ↗</span>
-        </a>${
-          getTrackingPixelUrl(offer)
-            ? `<img class="aff-pixel" src="${escapeHtml(getTrackingPixelUrl(offer))}" width="1" height="1" alt="" border="0">`
-            : ''
-        }
-      </div>`
-      )
-      .join('');
-    const amazonDisclosure = offers.some((offer) => offer.provider === 'Amazonアソシエイト')
-      ? `<p class="rec-tip rec-disclosure">Amazon のアソシエイトとして、${escapeHtml(SITE_CONFIG.operatorName)}は適格販売により収入を得ています。</p>`
-      : '';
+        </a>${pixelUrl ? `<img class="aff-pixel" src="${escapeHtml(pixelUrl)}" width="1" height="1" alt="" border="0">` : ''}
+      </div>`;
+}
 
-    html = `
+/**
+ * 計算結果に応じた文脈連動おすすめ枠
+ * - category / itemType：買取サービスなどの案件。itemType を渡すと、その種類を扱う案件だけを出す
+ * - kit：Amazonの用品（getAmazonKit などの結果）。案件より控えめな、1行ずつの一覧で出す
+ * - fallbackTip：案件がないときに出す実用ヒント
+ * - 広告が1つでもあれば「PR・広告」、Amazonの用品があればアソシエイトの表示文を出す
+ */
+export function renderContextualRecommendation(
+  container,
+  { category = '', additionalCategory = '', itemType = '', kit = [], kitTitle = '', title, lead = '', fallbackTip = '', links = [] }
+) {
+  if (!container) return;
+  const offers = [category, additionalCategory].filter(Boolean).flatMap((name) => getActiveOffers(name, itemType));
+  const supplies = kit.filter(Boolean);
+  const html = `
       <div class="rec-head">
         <h3 class="rec-title">${escapeHtml(title)}</h3>
-        <span class="pr-tag">PR・広告</span>
+        ${offers.length || supplies.length ? '<span class="pr-tag">PR・広告</span>' : ''}
       </div>
-      ${leadHtml}
-      ${amazonDisclosure}
-      <div class="rec-list">${itemsHtml}</div>
-      ${linksHtml}
+      ${lead ? `<p class="rec-tip rec-lead">${escapeHtml(lead)}</p>` : ''}
+      ${!offers.length && fallbackTip ? `<p class="rec-tip">${escapeHtml(fallbackTip)}</p>` : ''}
+      ${offers.length ? `<div class="rec-list">${offers.map(offerHtml).join('')}</div>` : ''}
+      ${
+        supplies.length
+          ? `${kitTitle ? `<p class="kit-title">${escapeHtml(kitTitle)}</p>` : ''}<ul class="kit-list">${supplies.map(kitItemHtml).join('')}</ul>
+      <p class="kit-disclosure">${escapeHtml(AMAZON_DISCLOSURE)}</p>`
+          : ''
+      }
+      ${
+        links.length
+          ? `<div class="rec-links">${links
+              .map((l) => `<a class="btn btn-secondary btn-sm" href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a>`)
+              .join('')}</div>`
+          : ''
+      }
     `;
-  } else {
-    html = `
-      <div class="rec-head">
-        <h3 class="rec-title">${escapeHtml(title)}</h3>
-      </div>
-      ${leadHtml}
-      <p class="rec-tip">${escapeHtml(fallbackTip)}</p>
-      ${linksHtml}
-    `;
-  }
   // 入力のたびに作り直すと、押そうとしたボタンが消えるため、内容が変わったときだけ描き直す
   if (container._recHtml !== html) {
     container._recHtml = html;

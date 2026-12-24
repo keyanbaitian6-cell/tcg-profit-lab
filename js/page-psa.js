@@ -20,6 +20,7 @@ import {
   saveJsonState,
   loadJsonState,
 } from './common.js';
+import { getAmazonKit } from './monetization.js';
 
 initCommonChrome('psa');
 
@@ -289,6 +290,7 @@ function update() {
   if (hasPsa10Price && res.verdict === 'skip') {
     renderContextualRecommendation(el.recContainer, {
       category: 'buyback',
+      itemType: 'single',
       title: '鑑定に出さず、そのまま売る場合',
       lead: `この条件では、鑑定に出すと1枚あたり${formatYen(Math.abs(res.expectedProfitPerCard))}の赤字になる見込みです。`,
       fallbackTip: `鑑定料と送料で1枚あたり${formatYen(res.gradingFeePerCard + res.shippingPerCard)}かかります。素体とPSA10の価格差が小さいカードは、そのままフリマや買取店で売る方が早く確実です。`,
@@ -298,9 +300,11 @@ function update() {
     renderContextualRecommendation(el.recContainer, {
       category: 'psa',
       title: '提出の失敗とコストを減らす準備',
+      kit: getAmazonKit('psaSubmit'),
       fallbackTip:
-        '提出するカードは、透明スリーブに入れてからセミリジッドホルダー（カードセーバー1など）に入れます。まとめて出すと、1枚あたりの送料は下がりやすくなります。',
+        '提出するカードは、透明スリーブに入れてから半硬質のホルダー（カードセイバー1など）に入れます。まとめて出すと、1枚あたりの送料は下がりやすくなります。',
       links: [
+        { href: '#submit-guide', label: 'カードの入れ方を見る' },
         ...(hasPsa10Price
           ? [{ href: `./sell-compare.html?type=psa&flea=${pricePsa10}`, label: 'PSA10をどこで売るか比較' }]
           : []),
