@@ -45,6 +45,7 @@ export function escapeHtml(text) {
  * 共通ヘッダー・ツールタブ・PR表記・フッター・問い合わせ先・AdSense制御を初期化
  */
 export function initCommonChrome(activePageId) {
+  // PR表記はHTMLに最初から出してある。広告を1件も設定していないときだけ隠す
   const prBar = document.getElementById('prDisclosureBar');
   if (prBar) {
     prBar.hidden = !hasActiveAffiliateLinks();

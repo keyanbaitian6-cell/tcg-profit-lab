@@ -297,6 +297,8 @@ export function initSellComparePage(activePageId = 'home') {
 
     // 結論バナー更新
     const isCompare = res.mode === 'compare';
+    // フリマが参考価格（買取額から機械的に決めた仮の金額）のあいだは、勝敗を断定せず分かれ目を答える
+    const isReference = isCompare && autoPrices.fleaPrice;
     el.verdictCard.className = 'verdict-card';
     let shortStickyHeadline = '';
     if (res.mode === 'empty') {
@@ -316,6 +318,16 @@ export function initSellComparePage(activePageId = 'home') {
       el.verdictHeadline.textContent = `買取査定が ${formatYen(res.breakEvenBuybackPrice)} を超えるなら買取店`;
       el.verdictSub.textContent = `${platformName}で売ったときの手取りは${formatYen(res.fleaNet)}です。査定額を入れると差額まで判定します。`;
       shortStickyHeadline = `分かれ目は査定 ${formatYen(res.breakEvenBuybackPrice)}`;
+    } else if (isReference) {
+      const refResult =
+        res.rawDiff === 0
+          ? 'どちらも同じ手取りです'
+          : `${res.rawDiff > 0 ? platformName : '買取店'}の方が${formatYen(Math.abs(res.rawDiff))}多く残ります`;
+      el.verdictCard.classList.add('is-gold');
+      el.verdictKicker.textContent = '売り先の分かれ目';
+      el.verdictHeadline.textContent = `${platformName}で ${formatYen(res.breakEvenFleaPriceRaw)} より高く売れるならフリマ`;
+      el.verdictSub.textContent = `それ以下なら買取店が有利です。参考価格${formatYen(res.fleaPrice)}で売れた場合は、${refResult}。${platformName}の「売り切れ」価格を入れると、どちらが得かを判定します。`;
+      shortStickyHeadline = `分かれ目は ${formatYen(res.breakEvenFleaPriceRaw)}`;
     } else if (res.winner === 'flea') {
       el.verdictCard.classList.add('is-flea');
       el.verdictKicker.textContent = res.isCloseCall ? '僅差でフリマ優位' : 'おすすめ売却先';
@@ -356,7 +368,7 @@ export function initSellComparePage(activePageId = 'home') {
     if (el.stickyTitle) el.stickyTitle.textContent = shortStickyHeadline;
     if (el.stickySub) {
       el.stickySub.textContent = isCompare
-        ? `手取り：${platformName} ${formatYen(res.fleaNet)} ／ 買取 ${formatYen(res.buybackNet)}`
+        ? `${isReference ? '参考価格なら' : '手取り'}：${platformName} ${formatYen(res.fleaNet)} ／ 買取 ${formatYen(res.buybackNet)}`
         : 'もう片方の価格を入れると差額を判定';
     }
 
@@ -364,14 +376,14 @@ export function initSellComparePage(activePageId = 'home') {
     const hasFlea = res.fleaPrice > 0;
     const hasBuyback = res.buybackPrice > 0;
     el.fleaNetValue.textContent = hasFlea ? formatYen(res.fleaNet) : '—';
-    el.fleaNetValue.className = `kpi-value num ${isCompare && res.fleaNet >= res.buybackNet ? 'is-positive' : ''}`;
+    el.fleaNetValue.className = `kpi-value num ${isCompare && !isReference && res.fleaNet >= res.buybackNet ? 'is-positive' : ''}`;
     const wNote = res.withdrawalFee > 0 ? `＋振込${res.withdrawalFee}円` : '';
     el.fleaNetMeta.textContent = hasFlea
-      ? `手数料${formatYen(res.platformFee)}＋送料・梱包${formatYen(res.shippingCost + res.packingCost)}${wNote}を差引`
+      ? `${isReference ? '参考価格で計算。' : ''}手数料${formatYen(res.platformFee)}＋送料・梱包${formatYen(res.shippingCost + res.packingCost)}${wNote}を差引`
       : 'フリマ価格が未入力';
 
     el.buybackNetValue.textContent = hasBuyback ? formatYen(res.buybackNet) : '—';
-    el.buybackNetValue.className = `kpi-value num ${isCompare && res.buybackNet > res.fleaNet ? 'is-gold' : ''}`;
+    el.buybackNetValue.className = `kpi-value num ${isCompare && !isReference && res.buybackNet > res.fleaNet ? 'is-gold' : ''}`;
     el.buybackNetMeta.textContent = !hasBuyback
       ? '査定額が未入力'
       : res.buybackCost > 0
@@ -473,6 +485,8 @@ export function initSellComparePage(activePageId = 'home') {
       let limitText;
       if (!isCompare) {
         limitText = 'フリマ価格と買取査定額の両方を入れると、値下げできる限界を表示します。';
+      } else if (isReference) {
+        limitText = `<strong>${formatYen(res.breakEvenFleaPriceRaw)}</strong>を下回ると、買取店に売る方が得になります。下の表は、参考価格から値下げした場合の計算です。`;
       } else if (res.maxDiscount > 0) {
         limitText = `値下げは <strong>${formatYen(res.maxDiscount)}まで</strong>。${formatYen(res.breakEvenFleaPriceRaw)}を下回ると、買取店に売る方が得になります。`;
       } else if (res.rawDiff === 0) {
@@ -509,13 +523,13 @@ export function initSellComparePage(activePageId = 'home') {
     const marketLink = { href: MARKET_PAGE_URL, label: '未開封BOXの買取相場を見る' };
     const portfolioLink = { href: './portfolio.html', label: '保有BOXをまとめて管理' };
     const isBoxType = currentItemPreset === 'box' || currentItemPreset === 'bulk';
-    if (res.mode === 'need_flea' || (isCompare && (res.winner === 'buyback' || res.isCloseCall))) {
+    if (res.mode === 'need_flea' || isReference || (isCompare && (res.winner === 'buyback' || res.isCloseCall))) {
       renderContextualRecommendation(el.recContainer, {
         category: 'buyback',
         additionalCategory: 'supplies',
         title: '宅配買取とカード・BOXの保管用品',
         lead:
-          isCompare && res.rawDiff < 0
+          isCompare && !isReference && res.rawDiff < 0
             ? `この条件では、買取店の方が手取りで${formatYen(Math.abs(res.rawDiff))}多く残ります。`
             : '手間をかけずに売り切るなら、買取店が候補になります。',
         fallbackTip:
@@ -537,7 +551,7 @@ export function initSellComparePage(activePageId = 'home') {
     }
 
     const itemLabel = el.itemName && el.itemName.value.trim() ? `${el.itemName.value.trim()}：` : '';
-    if (isCompare) {
+    if (isCompare && !isReference) {
       const winnerText =
         res.winner === 'flea'
           ? `${platformName}が${formatYen(Math.abs(res.rawDiff))}お得`
@@ -553,7 +567,8 @@ export function initSellComparePage(activePageId = 'home') {
     lastShareUrl = buildPageUrl(activePageId === 'home' ? '' : 'sell-compare.html', res.mode === 'empty' ? {} : {
       type: currentItemPreset,
       name: el.itemName ? el.itemName.value.trim() : '',
-      flea: res.fleaPrice || '',
+      // 参考価格は渡さない。受け取った人に、実際の売値のように見えてしまうため
+      flea: isReference ? '' : res.fleaPrice || '',
       buyback: res.buybackPrice || '',
       pf: selectedPlatform ? selectedPlatform.id : '',
       ship: res.shippingCost,
@@ -608,7 +623,7 @@ export function initSellComparePage(activePageId = 'home') {
       <div class="market-context-main">
         <strong>${escapeHtml(item.name)}</strong> の買取参考額は <strong>${formatYen(item.high_yen)}</strong>
         <span class="market-context-sub">${item.store_count >= 2 ? `${item.store_count}店の最高値・中央値 ${formatYen(item.median_yen)}` : '1店のみの掲載'}${date ? `・${date}更新` : ''}・シュリンク有${item.condition_inferred ? '（状態の表記がない店を含む）' : ''}${usesMsrp ? `・仕入れ原価は定価${formatYen(item.msrp_yen)}で計算` : ''}</span>
-        <span class="market-context-sub">フリマの参考価格 ${formatYen(fleaReferenceFor(item))}は、買取最高値の${fleaMarkupPctFor(item.id)}%増しです。売れている価格が分かれば入れ直してください。自動で入れた金額は次に開いたときに更新し、手入力の金額は残します。</span>
+        <span class="market-context-sub">フリマの参考価格 ${formatYen(fleaReferenceFor(item))}は、買取最高値に${fleaMarkupPctFor(item.id)}%を足した仮の金額で、実際に売れた価格ではありません。売れている価格が分かれば入れ直してください。自動で入れた金額は次に開いたときに更新し、手入力の金額は残します。</span>
         <span class="market-context-actions">
           <button type="button" class="btn btn-secondary btn-sm" data-sync-price="buybackPrice">査定額に相場を入れる</button>
           <button type="button" class="btn btn-secondary btn-sm" data-sync-price="fleaPrice">売値に参考価格を入れる</button>

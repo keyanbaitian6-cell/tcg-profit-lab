@@ -19,7 +19,7 @@ const SITE = fileURLToPath(new URL('../', import.meta.url));
 const PREFIX = new URL(`${SITE_CONFIG.siteUrl}/`).pathname;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json',
 };
 
 const server = createServer(async (req, res) => {
@@ -113,6 +113,32 @@ for (const path of PAGES) {
   }
 }
 
+for (const path of ['', 'psa.html', 'oripa.html', 'portfolio.html']) {
+  check(`${path || 'トップ'}: JavaScriptが遅れて届いても、読み込み中に画面がずれない`, async () => {
+    const context = await browser.newContext({ viewport: PHONE, isMobile: true, locale: 'ja-JP' });
+    try {
+      await context.route((url) => url.hostname !== '127.0.0.1', (route) => route.abort());
+      await context.route(/\/js\/.*\.js$/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        await route.continue();
+      });
+      await context.addInitScript(() => {
+        window.shift = 0;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) window.shift += entry.value;
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      const page = await context.newPage();
+      await page.goto(base + path, { waitUntil: 'load' });
+      await page.waitForTimeout(600);
+      const shift = await page.evaluate(() => window.shift);
+      assert.ok(shift < 0.05, `ずれの量 ${shift.toFixed(3)}`);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 check('存在しないURLは404ページになり、そこからトップへ戻れる', () =>
   withPage('no/such/page.html', {}, async (page, response) => {
     assert.equal(response.status(), 404);
@@ -170,6 +196,26 @@ check('売却比較: BOX名を選ぶと、買取相場とフリマの参考価�
     assert.ok(await page.locator('#boxSearchField').isHidden());
     assert.ok(await page.locator('#marketContext').isHidden());
     assert.ok(await page.locator('#fleaPriceRefTag').isHidden());
+  }));
+
+check('売却比較: 参考価格のあいだは勝敗を断定せず、売値を入れると判定する', () =>
+  withPage('', {}, async (page) => {
+    const target = boxOf('テラスタルフェスex');
+    await page.locator('#boxSearch').fill('テラスタルフェス');
+    await page.locator('#boxSearchList [data-index]').first().click();
+    assert.match(await page.locator('#verdictHeadline').textContent(), /より高く売れるならフリマ/);
+    assert.match(await page.locator('#verdictSub').textContent(), /参考価格/);
+    assert.doesNotMatch(await page.locator('#stickyVerdictTitle').textContent(), /お得/);
+    assert.doesNotMatch(await page.locator('#sellRecBox').textContent(), /この条件では/);
+    assert.equal(await page.locator('#sellRecBox .rec-item').count(), 4);
+    // 共有する文とリンクに、仮の金額を実際の売値のように載せない
+    await page.locator('#sellCopyBtn').click();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    assert.doesNotMatch(copied, /お得|flea=/);
+    assert.match(copied, new RegExp(`buyback=${target.high_yen}`));
+    await page.locator('#fleaPrice').fill(String(target.high_yen * 2));
+    assert.match(await page.locator('#verdictHeadline').textContent(), /メルカリの方が .*お得/);
+    assert.ok(await page.locator('#verdictBadge').isHidden());
   }));
 
 check('売却比較: BOXの一覧は新しい順に全件出て、相場の更新日が見える', () =>
@@ -296,6 +342,20 @@ check('PSA: 申告上限を超えると警告し、押すとプランが切り�
     assert.doesNotMatch(await page.locator('main').textContent(), /NaN|undefined|Infinity/);
   }));
 
+check('PSA: 鑑定枚数の実績から取得率を反映し、次に開いても残る', () =>
+  withPage('psa.html', {}, async (page) => {
+    await page.locator('.inline-helper summary').click();
+    await page.locator('#popPsa10').fill('8818');
+    await page.locator('#popTotal').fill('10000');
+    assert.equal(await page.locator('#probPsa10Label').textContent(), '88%');
+    assert.match(await page.locator('#psaSensitivityBody .is-current').textContent(), /88%/);
+    await page.locator('#popTotal').fill('100');
+    assert.match(await page.locator('#popResult').textContent(), /合計以下/);
+    assert.equal(await page.locator('#probPsa10Label').textContent(), '88%');
+    await page.reload();
+    assert.equal(await page.locator('#probPsa10Label').textContent(), '88%');
+  }));
+
 check('オリパ: 当たりの入れすぎと0円をエラーにし、直すと結果が戻る', () =>
   withPage('oripa.html', {}, async (page) => {
     await page.locator('#oripaTotalPacks').fill('5');
@@ -343,6 +403,82 @@ check('BOX管理: 出力したCSVをそのまま読み込める', () =>
     await page.locator('#pfImportCsvInput').setInputFiles({ name: 'box.csv', mimeType: 'text/csv', buffer: await readFile(file) });
     await page.locator('.pf-item-card').first().waitFor();
     assert.equal(await page.locator('.pf-item-card').count(), 3);
+  }));
+
+const HOLDING = { id: 'h1', name: 'メガブレイブ', category: 'box', condition: 'シュリンク有', quantity: 3, buyPrice: 5400, currentPrice: 9000, priceBasis: 'flea', note: '' };
+
+check('BOX管理: 売れた分が保有から減り、利益が年ごとに残る。元に戻す・保有に戻すもできる', () =>
+  withPage('portfolio.html', { storage: { tcg_profit_lab_portfolio_v1: [HOLDING] } }, async (page) => {
+    const sold = () => page.evaluate(() => JSON.parse(localStorage.getItem('tcg_profit_lab_sales_v1') || '[]').length);
+    await page.locator('[data-sell-item]').click();
+    assert.equal(await page.locator('#salePrice').inputValue(), '9000');
+    assert.equal(await page.locator('#saleFee').inputValue(), '900');
+    await page.locator('#saleQuantity').fill('2');
+    assert.equal(await page.locator('#saleFee').inputValue(), '1800');
+    assert.equal(await page.locator('#saleShipping').inputValue(), '1040');
+    assert.match(await page.locator('#salePreview').textContent(), /手取り 15,160円 ／ 利益 \+4,360円/);
+    // 手で直した送料は、売値を変えても上書きしない
+    await page.locator('#saleShipping').fill('750');
+    await page.locator('#salePrice').fill('10000');
+    assert.equal(await page.locator('#saleShipping').inputValue(), '750');
+    assert.equal(await page.locator('#saleFee').inputValue(), '2000');
+    await page.locator('#saleDate').fill('2026-03-05');
+    await page.locator('#saleForm button[type="submit"]').click();
+    assert.match(await page.locator('#pfTableContainer').textContent(), /× 1点/);
+    assert.equal(await page.locator('#saleProfit').textContent(), '+6,450円');
+    await page.reload();
+    assert.equal(await page.locator('#saleList .pf-item-card').count(), 1);
+    assert.deepEqual(await page.locator('#saleYearSelect option').allTextContents(), ['全期間', '2026年']);
+
+    await page.locator('[data-delete-sale]').click();
+    assert.equal(await sold(), 0);
+    await page.locator('#pfNoticeUndoBtn').click();
+    assert.equal(await sold(), 1);
+    await page.locator('[data-restore-sale]').click();
+    assert.equal(await sold(), 0);
+    assert.equal(await page.locator('#pfTableContainer .pf-item-card').count(), 1);
+    assert.match(await page.locator('#pfTableContainer').textContent(), /× 3点/);
+  }));
+
+check('BOX管理: 全部売れたら保有リストから消え、元に戻すと両方戻る', () =>
+  withPage('portfolio.html', { storage: { tcg_profit_lab_portfolio_v1: [{ ...HOLDING, quantity: 1 }] } }, async (page) => {
+    await page.locator('[data-sell-item]').click();
+    await page.locator('#saleChannel').selectOption('buyback');
+    assert.equal(await page.locator('#saleFee').inputValue(), '0');
+    // 保有数より多くは売れない
+    await page.locator('#saleQuantity').fill('2');
+    await page.locator('#saleForm button[type="submit"]').click();
+    assert.ok(await page.locator('#saleFormPanel').isVisible());
+    await page.locator('#saleQuantity').fill('1');
+    await page.locator('#saleForm button[type="submit"]').click();
+    assert.equal(await page.locator('#pfTableContainer .pf-item-card').count(), 0);
+    assert.equal(await page.locator('#saleProfit').textContent(), '+3,600円');
+    await page.locator('#pfNoticeUndoBtn').click();
+    assert.equal(await page.locator('#pfTableContainer .pf-item-card').count(), 1);
+    assert.equal(await page.locator('#saleList .pf-item-card').count(), 0);
+  }));
+
+check('BOX管理: 保有にないものの売却も記録でき、CSVを出力して読み戻せる', () =>
+  withPage('portfolio.html', { viewport: PC }, async (page) => {
+    await page.locator('#saleAddBtn').click();
+    await page.locator('#saleName').fill('<b>リザードン</b>');
+    await page.locator('#saleCategory').selectOption('single');
+    await page.locator('#salePrice').fill('20000');
+    await page.locator('#saleBuyPrice').fill('12000');
+    await page.locator('#saleForm button[type="submit"]').click();
+    assert.equal(await page.locator('#saleList .pf-item-name').textContent(), '<b>リザードン</b>');
+    assert.equal(await page.locator('#saleProfit').textContent(), '+5,820円');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#saleExportBtn').click()]);
+    const buffer = await readFile(await download.path());
+    await page.locator('[data-delete-sale]').click();
+    const upload = () => page.locator('#pfImportCsvInput').setInputFiles({ name: 'sales.csv', mimeType: 'text/csv', buffer });
+    await upload();
+    await page.locator('#saleList .pf-item-card').waitFor();
+    assert.equal(await page.locator('#saleProfit').textContent(), '+5,820円');
+    await upload();
+    await page.waitForFunction(() => /すべて登録済み/.test(document.getElementById('pfNoticeText').textContent));
+    assert.equal(await page.locator('#saleList .pf-item-card').count(), 1);
+    assert.equal(await page.locator('#pfTableContainer .pf-item-card').count(), 0);
   }));
 
 check('相場表で入れた箱数を、BOX管理に取り込める', async () => {

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ポケカ未開封BOXの資産管理・含み損益計算（無料）｜トレカ損益ラボ</title>
-  <meta name="description" content="持っているポケカの未開封BOX・PSA鑑定品・シングルカードの含み損益を無料で管理。毎日更新の買取相場にワンタップで更新でき、データはブラウザ内だけに保存。CSVの読み込みと出力にも対応しています。">
+  <title>ポケカBOXの資産管理・売却記録・損益計算（無料）｜トレカ損益ラボ</title>
+  <meta name="description" content="持っているポケカの未開封BOX・PSA鑑定品・シングルカードの含み損益を無料で管理。買取相場は毎日更新。売れたら手数料を引いた利益を記録し、年ごとの集計をCSVに出力できます。データはブラウザ内だけに保存します。">
   <link rel="canonical" href="https://keyanbaitian6-cell.github.io/tcg-profit-lab/portfolio.html">
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
@@ -24,18 +24,23 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://keyanbaitian6-cell.github.io/tcg-profit-lab/assets/ogp-portfolio.jpg">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="./assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./css/style.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Plus+Jakarta+Sans:wght@600..700&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Plus+Jakarta+Sans:wght@600..700&display=swap"></noscript>
+  <link rel="modulepreload" href="./js/page-portfolio.js">
+  <link rel="modulepreload" href="./js/calculators.js">
+  <link rel="modulepreload" href="./js/common.js">
+  <link rel="modulepreload" href="./js/monetization.js">
+  <link rel="modulepreload" href="./js/market-data.js">
+  <link rel="modulepreload" href="./js/portfolio-sales.js">
+  <!-- 計算の準備ができてから最初の描画をする。結果があとから差し込まれて画面がずれるのを防ぐ -->
+  <script type="module" blocking="render" src="./js/page-portfolio.js"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "保有BOX・カードの損益管理",
     "url": "https://keyanbaitian6-cell.github.io/tcg-profit-lab/portfolio.html",
-    "description": "持っているポケカの未開封BOX・PSA鑑定品・シングルカードの含み損益を無料で管理。毎日更新の買取相場にワンタップで更新でき、データはブラウザ内だけに保存。CSVの読み込みと出力にも対応しています。",
+    "description": "持っているポケカの未開封BOX・PSA鑑定品・シングルカードの含み損益を無料で管理。買取相場は毎日更新。売れたら手数料を引いた利益を記録し、年ごとの集計をCSVに出力できます。データはブラウザ内だけに保存します。",
     "applicationCategory": "FinanceApplication",
     "operatingSystem": "All",
     "inLanguage": "ja",
@@ -57,7 +62,7 @@
         "name": "登録したデータはどこに保存されますか？",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "お使いのブラウザの中（localStorage）だけに保存し、外部には送信しません。別の端末やブラウザとは同期されず、閲覧データを消すと一緒に消えます。機種変更の前や月に1回程度を目安に、「CSV出力」で控えを残してください。"
+          "text": "お使いのブラウザの中（localStorage）だけに保存し、外部には送信しません。別の端末やブラウザとは同期されず、閲覧データを消すと一緒に消えます。機種変更の前や月に1回程度を目安に、保有リストと売却の記録をCSVに出力して控えを残してください。どちらのCSVも「CSV読込」で戻せます。"
         }
       },
       {
@@ -70,10 +75,26 @@
       },
       {
         "@type": "Question",
-        "name": "「売った場合の手取り」はどう計算していますか？",
+        "name": "「売却時の手取り」はどう計算していますか？",
         "acceptedAnswer": {
           "@type": "Answer",
           "text": "現在相場の種類が「買取価格」ならその金額をそのまま、「フリマ価格」ならメルカリの手数料10%と送料（BOX520円・PSA鑑定品210円・シングル180円）を1点ずつ引いて計算します。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "売れたときの利益は、どう記録しますか？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "保有リストの「売れた」を押して、売った先と売値を入れます。手数料と送料は売った先に合わせて自動で入り、実際の額に直せます。記録すると、売れた数だけ保有リストから減ります。間違えたときは「保有に戻す」で取り消せます。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "売却の記録は、確定申告に使えますか？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "申告書は作れませんが、数字の整理に使えます。年を選んでCSVに出力すると、売却日・売値・手数料・送料・取得費・利益が1件ずつ並びます。給与を1か所から受けている人は、給与以外の所得（売上から取得費や経費を引いた額）の合計が年20万円を超えると、原則として確定申告が必要です（国税庁の案内）。使っていた物の処分か、利益を目的とした売買かなどで扱いが変わり、住民税の申告は別に必要なことがあります。判断に迷うときは、税務署か税理士に相談してください。"
         }
       },
       {
@@ -110,12 +131,12 @@
 </head>
 <body>
   <a class="skip-link" href="#main">本文へ移動</a>
-  <div id="prDisclosureBar" class="pr-bar" hidden>
+  <aside id="prDisclosureBar" class="pr-bar" aria-label="広告についての表示">
     <div class="container pr-bar-inner">
       <span class="pr-tag">PR</span>
       <span>当サイトはアフィリエイト広告を含みます。広告の有無で計算結果は変わりません。</span>
     </div>
-  </div>
+  </aside>
 
   <header class="site-header">
     <div class="container header-top">
@@ -140,7 +161,7 @@
     <div class="tool-header">
       <div>
         <h1>保有BOX・カードの損益管理</h1>
-        <p class="tool-lead">取得額と今の相場から、含み損益と売った場合の手取りを集計します。</p>
+        <p class="tool-lead">含み損益と売った場合の手取りを集計し、売れたら利益を記録します。</p>
       </div>
       <button id="pfToggleFormBtn" class="btn btn-primary btn-sm" type="button" aria-controls="pfFormPanel">＋ アイテムを追加</button>
     </div>
@@ -160,7 +181,7 @@
         <div id="pfTotalPnlMeta" class="kpi-meta">利回り 0.0%</div>
       </div>
       <div class="kpi-box">
-        <div class="kpi-label">売った場合の手取り</div>
+        <div class="kpi-label">売却時の手取り</div>
         <div id="pfFleaNet" class="kpi-value num is-gold">0円</div>
         <div id="pfFleaNetMeta" class="kpi-meta">手数料・送料を引いた額</div>
       </div>
@@ -247,6 +268,80 @@
       </form>
     </section>
 
+    <section id="saleFormPanel" class="card form-panel" aria-labelledby="saleFormTitle" hidden>
+      <div class="card-head">
+        <h2 id="saleFormTitle" class="card-title">売却を記録</h2>
+      </div>
+      <form id="saleForm">
+        <div class="field-row-3">
+          <div class="field">
+            <label class="field-label" for="saleName">商品名</label>
+            <input id="saleName" class="input-control" type="text" list="popularBoxList" required maxlength="80" autocomplete="off" placeholder="例：ポケモンカード151">
+          </div>
+          <div class="field">
+            <label class="field-label" for="saleCategory">カテゴリ</label>
+            <select id="saleCategory" class="select-control"></select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="saleChannel">売った先</label>
+            <select id="saleChannel" class="select-control"></select>
+          </div>
+        </div>
+        <div class="field-row-4">
+          <div class="field">
+            <label class="field-label" for="saleQuantity">売れた数 <span id="saleQuantityHint" class="field-hint"></span></label>
+            <div class="input-box">
+              <input id="saleQuantity" class="input-control has-suffix num" type="number" inputmode="numeric" min="1" max="9999" required step="1" value="1">
+              <span class="input-suffix">点</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="salePrice">売値（1点）</label>
+            <div class="input-box">
+              <input id="salePrice" class="input-control has-suffix num" type="number" inputmode="numeric" min="0" required step="1" placeholder="売れた値段">
+              <span class="input-suffix">円</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="saleFee">手数料の合計</label>
+            <div class="input-box">
+              <input id="saleFee" class="input-control has-suffix num" type="number" inputmode="numeric" min="0" step="1" value="0">
+              <span class="input-suffix">円</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="saleShipping">送料・梱包</label>
+            <div class="input-box">
+              <input id="saleShipping" class="input-control has-suffix num" type="number" inputmode="numeric" min="0" step="1" value="0">
+              <span class="input-suffix">円</span>
+            </div>
+          </div>
+        </div>
+        <div class="field-row-3">
+          <div class="field">
+            <label class="field-label" for="saleBuyPrice">取得単価</label>
+            <div class="input-box">
+              <input id="saleBuyPrice" class="input-control has-suffix num" type="number" inputmode="numeric" min="0" required step="1" placeholder="買った値段">
+              <span class="input-suffix">円</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="saleDate">売れた日</label>
+            <input id="saleDate" class="input-control" type="date" min="2000-01-01" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="saleNote">メモ <span class="field-hint">任意</span></label>
+            <input id="saleNote" class="input-control" type="text" maxlength="120" placeholder="例：取引番号">
+          </div>
+        </div>
+        <p id="salePreview" class="sale-preview" role="status"></p>
+        <div class="action-row">
+          <button class="btn btn-primary" type="submit">売却を記録する</button>
+          <button id="saleCancelBtn" class="btn btn-secondary" type="button">キャンセル</button>
+        </div>
+      </form>
+    </section>
+
     <section class="card" aria-labelledby="pfListTitle">
       <div class="portfolio-toolbar">
         <div class="portfolio-sort">
@@ -283,26 +378,65 @@
       <div id="pfRecBox" class="rec-box"></div>
     </section>
 
+    <section class="card sales-block" aria-labelledby="saleListTitle">
+      <div class="portfolio-toolbar">
+        <div class="portfolio-sort">
+          <h2 id="saleListTitle" class="card-title">売却の記録</h2>
+          <select id="saleYearSelect" class="select-control select-sm" aria-label="集計する年" hidden></select>
+        </div>
+        <button id="saleAddBtn" class="btn btn-secondary btn-sm" type="button">売却だけを記録</button>
+      </div>
+      <div id="saleSummary" class="kpi-row-3" hidden>
+        <div class="kpi-box">
+          <div class="kpi-label">売上</div>
+          <div id="saleRevenue" class="kpi-value num">0円</div>
+          <div id="saleRevenueMeta" class="kpi-meta"></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">取得費と経費</div>
+          <div id="saleCosts" class="kpi-value num">0円</div>
+          <div id="saleCostsMeta" class="kpi-meta"></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">確定した利益</div>
+          <div id="saleProfit" class="kpi-value num">0円</div>
+          <div id="saleProfitMeta" class="kpi-meta"></div>
+        </div>
+      </div>
+      <div id="saleList"></div>
+      <div class="action-row">
+        <button id="saleExportBtn" class="btn btn-secondary btn-sm" type="button" hidden>売却の記録をCSV出力</button>
+      </div>
+    </section>
+
     <div class="ad-slot" data-ad-slot="bottomBanner" hidden></div>
 
     <article class="content-section">
       <h2>含み益は「売った場合の手取り」で見る</h2>
       <p>
-        評価額が上がっていても、フリマで売ると手数料と送料が引かれます。取得8,000円のBOXが9,000円になっても、メルカリで売った手取りは7,580円で、420円の赤字です。この管理表では、評価額の合計とは別に、売った場合の手取りを計算しています。売り先に迷ったBOXは、一覧の「売却比較」から、フリマと買取店のどちらが得かを確認できます。
+        評価額が上がっていても、フリマで売ると手数料と送料が引かれます。取得8,000円のBOXが9,000円になっても、メルカリで売った手取りは7,580円で、420円の赤字です。この管理表では、評価額の合計とは別に、売却時の手取りを計算しています。売り先に迷ったBOXは、一覧の「売却比較」から、フリマと買取店のどちらが得かを確認できます。
       </p>
       <h3>よくある質問</h3>
       <div class="faq-list">
         <details class="faq-item">
           <summary>登録したデータはどこに保存されますか？</summary>
-          <p>お使いのブラウザの中（localStorage）だけに保存し、外部には送信しません。別の端末やブラウザとは同期されず、閲覧データを消すと一緒に消えます。機種変更の前や月に1回程度を目安に、「CSV出力」で控えを残してください。</p>
+          <p>お使いのブラウザの中（localStorage）だけに保存し、外部には送信しません。別の端末やブラウザとは同期されず、閲覧データを消すと一緒に消えます。機種変更の前や月に1回程度を目安に、保有リストと売却の記録をCSVに出力して控えを残してください。どちらのCSVも「CSV読込」で戻せます。</p>
         </details>
         <details class="faq-item">
           <summary>相場はどうやって更新しますか？</summary>
           <p>「買取相場を最新にする」を押すと、登録した未開封BOXの現在相場を、毎日集計している買取参考高値に書き換えます。シングルカードとPSA鑑定品は相場データがないため、金額を直接入力してください。</p>
         </details>
         <details class="faq-item">
-          <summary>「売った場合の手取り」はどう計算していますか？</summary>
+          <summary>「売却時の手取り」はどう計算していますか？</summary>
           <p>現在相場の種類が「買取価格」ならその金額をそのまま、「フリマ価格」ならメルカリの手数料10%と送料（BOX520円・PSA鑑定品210円・シングル180円）を1点ずつ引いて計算します。</p>
+        </details>
+        <details class="faq-item">
+          <summary>売れたときの利益は、どう記録しますか？</summary>
+          <p>保有リストの「売れた」を押して、売った先と売値を入れます。手数料と送料は売った先に合わせて自動で入り、実際の額に直せます。記録すると、売れた数だけ保有リストから減ります。間違えたときは「保有に戻す」で取り消せます。</p>
+        </details>
+        <details class="faq-item">
+          <summary>売却の記録は、確定申告に使えますか？</summary>
+          <p>申告書は作れませんが、数字の整理に使えます。年を選んでCSVに出力すると、売却日・売値・手数料・送料・取得費・利益が1件ずつ並びます。給与を1か所から受けている人は、給与以外の所得（売上から取得費や経費を引いた額）の合計が年20万円を超えると、原則として確定申告が必要です（<a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1900_qa.htm" target="_blank" rel="noopener noreferrer">国税庁の案内</a>）。使っていた物の処分か、利益を目的とした売買かなどで扱いが変わり、住民税の申告は別に必要なことがあります。判断に迷うときは、税務署か税理士に相談してください。</p>
         </details>
         <details class="faq-item">
           <summary>Excelで編集したCSVも読み込めますか？</summary>
@@ -370,11 +504,10 @@
       </div>
       <div class="footer-bottom">
         <span>© <span data-site-operator>トレカ損益ラボ運営</span></span>
-        <span>最終更新 <span data-site-updated>2026-12-23</span></span>
+        <span>最終更新 <span data-site-updated>2026-12-24</span></span>
       </div>
     </div>
   </footer>
 
-  <script type="module" src="./js/page-portfolio.js"></script>
 </body>
 </html>

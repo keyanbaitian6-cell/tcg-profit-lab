@@ -1,7 +1,12 @@
 /**
  * ツール2 V2: PSA鑑定 損益分岐点＆期待値シミュレーター（2026年12月2日改定の料金に対応）
  */
-import { PSA_PLAN_PRESETS, calculatePsaSimulation, checkPsaPlanLimit } from './calculators.js';
+import {
+  PSA_PLAN_PRESETS,
+  calculatePsaSimulation,
+  checkPsaPlanLimit,
+  psa10RateFromPopulation,
+} from './calculators.js';
 import {
   initCommonChrome,
   bindStickyMobileBar,
@@ -62,6 +67,10 @@ const el = {
   shareBtn: document.getElementById('psaShareBtn'),
   copyBtn: document.getElementById('psaCopyBtn'),
   copyToast: document.getElementById('psaCopyToast'),
+
+  popPsa10: document.getElementById('popPsa10'),
+  popTotal: document.getElementById('popTotal'),
+  popResult: document.getElementById('popResult'),
 
   stickyBar: document.getElementById('psaStickyBar'),
   stickyTitle: document.getElementById('psaStickyTitle'),
@@ -369,6 +378,24 @@ el.gradingFee.addEventListener('input', () => {
   el.pricePsa8,
   el.probPsa10,
 ].forEach((input) => input.addEventListener('input', update));
+
+// 鑑定枚数の実績を入れると、取得率のつまみに反映する
+[el.popPsa10, el.popTotal].forEach((input) =>
+  input.addEventListener('input', () => {
+    if (el.popPsa10.value === '' || el.popTotal.value === '') {
+      el.popResult.textContent = '';
+      return;
+    }
+    const rate = psa10RateFromPopulation(el.popPsa10.value, el.popTotal.value);
+    if (rate === null) {
+      el.popResult.textContent = 'PSA10の枚数は、合計以下の数で入れてください。';
+      return;
+    }
+    el.probPsa10.value = String(rate);
+    el.popResult.textContent = `PSA10率 ${rate}%として計算しました。`;
+    update();
+  })
+);
 
 el.copyBtn.addEventListener('click', () => copyTextWithToast(`${lastShareText}\n${lastShareUrl}`, el.copyToast));
 

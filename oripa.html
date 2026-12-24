@@ -24,11 +24,15 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://keyanbaitian6-cell.github.io/tcg-profit-lab/assets/ogp-oripa.jpg">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="./assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./css/style.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Plus+Jakarta+Sans:wght@600..700&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Plus+Jakarta+Sans:wght@600..700&display=swap"></noscript>
+  <link rel="modulepreload" href="./js/page-oripa.js">
+  <link rel="modulepreload" href="./js/calculators.js">
+  <link rel="modulepreload" href="./js/common.js">
+  <link rel="modulepreload" href="./js/monetization.js">
+  <link rel="modulepreload" href="./js/market-data.js">
+  <!-- 計算の準備ができてから最初の描画をする。結果があとから差し込まれて画面がずれるのを防ぐ -->
+  <script type="module" blocking="render" src="./js/page-oripa.js"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -118,12 +122,12 @@
 </head>
 <body>
   <a class="skip-link" href="#main">本文へ移動</a>
-  <div id="prDisclosureBar" class="pr-bar" hidden>
+  <aside id="prDisclosureBar" class="pr-bar" aria-label="広告についての表示">
     <div class="container pr-bar-inner">
       <span class="pr-tag">PR</span>
       <span>当サイトはアフィリエイト広告を含みます。広告の有無で計算結果は変わりません。</span>
     </div>
-  </div>
+  </aside>
 
   <header class="site-header">
     <div class="container header-top">
@@ -271,13 +275,13 @@
           <div id="gachaResults" class="gacha-results"></div>
         </div>
 
-        <div id="oripaRecBox" class="rec-box"></div>
-
         <div class="action-row">
           <a id="oripaShareBtn" class="btn btn-secondary btn-sm" href="#" target="_blank" rel="noopener noreferrer">Xでシェア</a>
           <button id="oripaCopyBtn" class="btn btn-secondary btn-sm" type="button">結果とリンクをコピー</button>
           <span id="oripaCopyToast" class="copy-toast" role="status"></span>
         </div>
+
+        <div id="oripaRecBox" class="rec-box"></div>
       </section>
     </div>
 
@@ -409,11 +413,10 @@
       </div>
       <div class="footer-bottom">
         <span>© <span data-site-operator>トレカ損益ラボ運営</span></span>
-        <span>最終更新 <span data-site-updated>2026-12-23</span></span>
+        <span>最終更新 <span data-site-updated>2026-12-24</span></span>
       </div>
     </div>
   </footer>
 
-  <script type="module" src="./js/page-oripa.js"></script>
 </body>
 </html>

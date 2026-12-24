@@ -4,6 +4,7 @@
  * - 追加/編集フォームは「＋ アイテムを追加」ボタンで開閉（視認性最優先）
  * - スマホでも横スクロール不要のレスポンシブカード表示
  * - 未開封BOXは、日次の匿名相場（買取参考高値）にワンタップで更新できる
+ * - 売れたものは売却の記録へ移し、確定した利益を年ごとに集計する（portfolio-sales.js）
  */
 import {
   POPULAR_POKECA_BOXES,
@@ -14,6 +15,9 @@ import {
   parsePortfolioCsv,
   decodeCsvBuffer,
   mergePortfolioItems,
+  isSalesCsv,
+  parseSalesCsv,
+  mergeSales,
 } from './calculators.js';
 import {
   initCommonChrome,
@@ -38,9 +42,12 @@ import {
   marketPriceFor,
 } from './market-data.js';
 
+import { initSalesPanel, todayIso } from './portfolio-sales.js';
+
 initCommonChrome('portfolio');
 
 const STORAGE_KEY = 'tcg_profit_lab_portfolio_v1';
+const SALES_KEY = 'tcg_profit_lab_sales_v1';
 
 const SAMPLE_ITEMS = [
   {
@@ -130,17 +137,20 @@ function renderNameOptions(names) {
   if (el.datalist) el.datalist.innerHTML = names.map((n) => `<option value="${escapeHtml(n)}"></option>`).join('');
 }
 
-let items = loadItems();
+let items = loadList(STORAGE_KEY);
+let sales = loadList(SALES_KEY);
 let lastShareText = '';
-let undoItems = null;
+let undoState = null;
 
-function loadItems() {
-  const parsed = loadJsonState(STORAGE_KEY);
+function loadList(key) {
+  const parsed = loadJsonState(key);
   return Array.isArray(parsed) ? parsed.filter((i) => i && typeof i === 'object') : [];
 }
 
-function saveItems() {
+function saveAll() {
   try {
+    // 空き容量が足りないときに、保有リストだけ減って売却の記録が残らない、という状態を避ける順番
+    window.localStorage.setItem(SALES_KEY, JSON.stringify(sales));
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     return true;
   } catch {
@@ -156,14 +166,15 @@ function showNotice(message, { canUndo = false } = {}) {
 
 function hideNotice() {
   el.notice.hidden = true;
-  undoItems = null;
+  undoState = null;
 }
 
-/** リストを書き換える操作の共通処理。直前の状態を覚えておき「元に戻す」を出す */
-function commitItems(nextItems, message, { canUndo = true } = {}) {
-  undoItems = canUndo ? items : null;
-  items = nextItems;
-  const saved = saveItems();
+/** 保有リストと売却の記録を書き換える共通処理。直前の状態を覚えておき「元に戻す」を出す */
+function commitState(next, message, { canUndo = true } = {}) {
+  undoState = canUndo ? { items, sales } : null;
+  items = next.items ?? items;
+  sales = next.sales ?? sales;
+  const saved = saveAll();
   render();
   if (!saved) {
     showNotice('このブラウザに保存できませんでした。ページを閉じると消えるため、CSV出力で保存してください。');
@@ -173,6 +184,8 @@ function commitItems(nextItems, message, { canUndo = true } = {}) {
     hideNotice();
   }
 }
+
+const commitItems = (nextItems, message, options) => commitState({ items: nextItems }, message, options);
 
 const newItemId = () => `item_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
@@ -319,6 +332,7 @@ function render() {
                 </div>
                 <div class="pf-item-actions">
                   <a class="btn btn-primary btn-sm" href="${compareUrl}">売却比較</a>
+                  <button type="button" class="btn btn-secondary btn-sm" data-sell-item="${escapeHtml(item.id)}" aria-label="売れた：${escapeHtml(item.name)}の売却を記録">売れた</button>
                   <button type="button" class="btn btn-secondary btn-sm" data-edit-item="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}を編集">編集</button>
                   <button type="button" class="btn btn-danger-outline btn-sm" data-delete-item="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}を削除">削除</button>
                 </div>
@@ -330,18 +344,32 @@ function render() {
     `;
 
     el.listContainer.querySelectorAll('[data-edit-item]').forEach((btn) => {
-      btn.addEventListener('click', () => startEdit(btn.dataset.editItem));
+      btn.addEventListener('click', () => {
+        salesPanel.close();
+        startEdit(btn.dataset.editItem);
+      });
+    });
+    el.listContainer.querySelectorAll('[data-sell-item]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = summary.items.find((i) => i.id === btn.dataset.sellItem);
+        if (!target) return;
+        resetForm(true);
+        salesPanel.open(target);
+      });
     });
     el.listContainer.querySelectorAll('[data-delete-item]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.deleteItem;
         const target = items.find((i) => i.id === id);
         if (el.editId.value === id) resetForm(true);
+        if (salesPanel.isOpenFor(id)) salesPanel.close();
         commitItems(items.filter((i) => i.id !== id), `「${target?.name || 'アイテム'}」を削除しました。`);
         el.noticeUndoBtn.focus({ preventScroll: true });
       });
     });
   }
+
+  salesPanel.render();
 
   const topItem = [...summary.items].sort((x, y) => y.pnl - x.pnl)[0];
   const isTakingProfit = topItem && topItem.pnl > 0;
@@ -364,6 +392,7 @@ function render() {
 if (el.toggleFormBtn) {
   el.toggleFormBtn.addEventListener('click', () => {
     if (el.formPanel.hidden) {
+      salesPanel.close();
       resetForm(false);
       openForm(false);
       el.name.focus();
@@ -411,8 +440,8 @@ el.sortSelect.addEventListener('change', render);
 
 el.noticeCloseBtn.addEventListener('click', hideNotice);
 el.noticeUndoBtn.addEventListener('click', () => {
-  if (!undoItems) return;
-  commitItems(undoItems, '元に戻しました。', { canUndo: false });
+  if (!undoState) return;
+  commitState(undoState, '元に戻しました。', { canUndo: false });
 });
 
 el.loadSampleBtn.addEventListener('click', () => {
@@ -445,21 +474,20 @@ el.refreshBtn.addEventListener('click', async () => {
   }
 });
 
-el.exportCsvBtn.addEventListener('click', () => {
-  const csv = `\uFEFF${portfolioToCsv(items)}`;
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+function downloadCsv(filename, csv) {
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  a.download = `tcg-portfolio-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.csv`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast(el.copyToast, 'CSVを保存しました');
-});
+  showNotice(`CSVを保存しました（${filename}）。`);
+}
+
+el.exportCsvBtn.addEventListener('click', () => downloadCsv(`tcg-portfolio-${todayIso()}.csv`, portfolioToCsv(items)));
 
 /** CSVや相場ページから読んだアイテムを、重複を除いて追加する */
 function importItems(incoming, sourceLabel) {
@@ -478,13 +506,24 @@ el.importCsvBtn.addEventListener('click', () => el.importCsvInput.click());
 el.importCsvInput.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
+  let csvText = '';
   let imported = [];
   try {
-    imported = parsePortfolioCsv(decodeCsvBuffer(await file.arrayBuffer()));
+    csvText = decodeCsvBuffer(await file.arrayBuffer());
+    imported = isSalesCsv(csvText) ? parseSalesCsv(csvText) : parsePortfolioCsv(csvText);
   } catch {
     imported = [];
   }
-  if (imported.length > 0) {
+  if (imported.length > 0 && isSalesCsv(csvText)) {
+    const merged = mergeSales(sales, imported.map((s) => ({ ...s, id: newItemId() })));
+    if (merged.added === 0) showNotice(`売却の記録${imported.length}件は、すべて登録済みでした。`);
+    else {
+      commitState(
+        { sales: merged.sales },
+        `売却の記録を${merged.added}件追加しました。${merged.skipped > 0 ? `同じ内容の${merged.skipped}件は除きました。` : ''}`
+      );
+    }
+  } else if (imported.length > 0) {
     importItems(imported.map((i) => ({ ...i, id: newItemId() })), 'CSV');
   } else {
     showNotice('読み込めるデータがありませんでした。1行目に「商品名・数量・購入単価・現在相場」などの見出しがあるCSVを選んでください。');
@@ -494,7 +533,8 @@ el.importCsvInput.addEventListener('change', async (e) => {
 
 el.clearAllBtn.addEventListener('click', () => {
   if (items.length === 0) return;
-  if (!window.confirm(`登録済みの${items.length}件をすべて削除しますか？`)) return;
+  if (!window.confirm(`保有リストの${items.length}件をすべて削除しますか？（売却の記録は残ります）`)) return;
+  salesPanel.close();
   resetForm(true);
   commitItems([], '保有リストをすべて削除しました。');
 });
@@ -537,6 +577,13 @@ renderNameOptions(POPULAR_POKECA_BOXES);
 loadMarketIndex()
   .then((market) => renderNameOptions(market.items.map((i) => i.name)))
   .catch(() => {});
+
+const salesPanel = initSalesPanel({
+  getState: () => ({ items, sales }),
+  commit: commitState,
+  newId: newItemId,
+  downloadCsv,
+});
 
 render();
 importFromMarketPage();

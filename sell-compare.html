@@ -24,11 +24,19 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://keyanbaitian6-cell.github.io/tcg-profit-lab/assets/ogp.jpg">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="./assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./css/style.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Plus+Jakarta+Sans:wght@600..700&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Plus+Jakarta+Sans:wght@600..700&display=swap"></noscript>
+  <link rel="modulepreload" href="./js/page-sell-compare.js">
+  <link rel="modulepreload" href="./js/calculators.js">
+  <link rel="modulepreload" href="./js/common.js">
+  <link rel="modulepreload" href="./js/monetization.js">
+  <link rel="modulepreload" href="./js/market-data.js">
+  <link rel="modulepreload" href="./js/box-catalog.js">
+  <!-- 計算の準備ができてから最初の描画をする。結果があとから差し込まれて画面がずれるのを防ぐ -->
+  <script type="module" blocking="render">
+    import { initSellComparePage } from './js/page-sell-compare.js';
+    initSellComparePage('sell-compare');
+  </script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -91,6 +99,22 @@
           "@type": "Answer",
           "text": "いちばん下の会員ランクの9.5%で計算しています。20万円を超える取引では、公式の案内に合わせて、価格を区切りのよい額まで切り下げてから料率を掛けます。ランクが上の方は、「手数料・送料を変更」で料率を直接入れてください。"
         }
+      },
+      {
+        "@type": "Question",
+        "name": "Yahoo!フリマの手数料が0%になることはありますか？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "はじめて出品する人向けの特典があります。2026年12月に確認した条件では、初出品の翌日から30日以内に3個売れると、その後30日間、20個まで販売手数料が0%になります。当てはまる方は、「手数料・送料を変更」の販売手数料に0を入れて計算してください。条件は変わるため、公式の案内で確かめてください。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "発売したばかりのBOXも、フリマで売れますか？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "一時的に出品できないことがあります。メルカリは、2026年9月16日から約2か月間、「30th CELEBRATION」の未開封パックとカードセットの出品を禁止しました（いまは終了しています）。発売直後に売るときは、出品の前にメルカリのお知らせなど、各サービスの案内を確かめてください。"
+        }
       }
     ]
   }
@@ -118,12 +142,12 @@
 </head>
 <body>
   <a class="skip-link" href="#main">本文へ移動</a>
-  <div id="prDisclosureBar" class="pr-bar" hidden>
+  <aside id="prDisclosureBar" class="pr-bar" aria-label="広告についての表示">
     <div class="container pr-bar-inner">
       <span class="pr-tag">PR</span>
       <span>当サイトはアフィリエイト広告を含みます。広告の有無で計算結果は変わりません。</span>
     </div>
-  </div>
+  </aside>
 
   <header class="site-header">
     <div class="container header-top">
@@ -250,7 +274,7 @@
 
             <div class="field-row-2">
               <div class="field">
-                <label class="field-label" for="buybackCost">買取にかかる費用 <span class="field-hint">交通費など</span></label>
+                <label class="field-label" for="buybackCost">買取の費用 <span class="field-hint">交通費など</span></label>
                 <div class="input-box">
                   <input id="buybackCost" class="input-control has-suffix num" type="number" inputmode="numeric" min="0" step="50" value="" placeholder="0">
                   <span class="input-suffix">円</span>
@@ -267,7 +291,7 @@
 
             <div class="field">
               <div class="range-header">
-                <label class="field-label" for="effortCost">出品・発送の手間を金額にすると</label>
+                <label class="field-label" for="effortCost">出品・発送の手間代</label>
                 <span id="effortCostLabel" class="range-value">0円（考慮しない）</span>
               </div>
               <input id="effortCost" class="range-control" type="range" min="0" max="2000" step="100" value="0">
@@ -345,13 +369,13 @@
           </div>
         </div>
 
-        <div id="sellRecBox" class="rec-box"></div>
-
         <div class="action-row">
           <a id="sellShareBtn" class="btn btn-secondary btn-sm" href="#" target="_blank" rel="noopener noreferrer">Xでシェア</a>
           <button id="sellCopyBtn" class="btn btn-secondary btn-sm" type="button">結果とリンクをコピー</button>
           <span id="sellCopyToast" class="copy-toast" role="status"></span>
         </div>
+
+        <div id="sellRecBox" class="rec-box"></div>
       </section>
     </div>
 
@@ -439,6 +463,14 @@
           <summary>スニダンの手数料はどう計算していますか？</summary>
           <p>いちばん下の会員ランクの9.5%で計算しています。20万円を超える取引では、公式の案内に合わせて、価格を区切りのよい額まで切り下げてから料率を掛けます。ランクが上の方は、「手数料・送料を変更」で料率を直接入れてください。</p>
         </details>
+        <details class="faq-item">
+          <summary>Yahoo!フリマの手数料が0%になることはありますか？</summary>
+          <p>はじめて出品する人向けの特典があります。2026年12月に確認した条件では、初出品の翌日から30日以内に3個売れると、その後30日間、20個まで販売手数料が0%になります。当てはまる方は、「手数料・送料を変更」の販売手数料に0を入れて計算してください。条件は変わるため、<a href="https://paypayfleamarket.yahoo.co.jp/promo/roy90free/" target="_blank" rel="noopener noreferrer">公式の案内</a>で確かめてください。</p>
+        </details>
+        <details class="faq-item">
+          <summary>発売したばかりのBOXも、フリマで売れますか？</summary>
+          <p>一時的に出品できないことがあります。メルカリは、2026年9月16日から約2か月間、「30th CELEBRATION」の未開封パックとカードセットの出品を禁止しました（いまは終了しています）。発売直後に売るときは、出品の前に<a href="https://jp-news.mercari.com/info/55355" target="_blank" rel="noopener noreferrer">メルカリのお知らせ</a>など、各サービスの案内を確かめてください。</p>
+        </details>
       </div>
     </article>
 
@@ -509,14 +541,10 @@
       </div>
       <div class="footer-bottom">
         <span>© <span data-site-operator>トレカ損益ラボ運営</span></span>
-        <span><span data-market-update hidden>BOX買取相場の更新日 <time data-market-as-of></time>・</span>最終更新 <span data-site-updated>2026-12-23</span></span>
+        <span><span data-market-update hidden>BOX買取相場の更新日 <time data-market-as-of></time>・</span>最終更新 <span data-site-updated>2026-12-24</span></span>
       </div>
     </div>
   </footer>
 
-  <script type="module">
-    import { initSellComparePage } from './js/page-sell-compare.js';
-    initSellComparePage('sell-compare');
-  </script>
 </body>
 </html>

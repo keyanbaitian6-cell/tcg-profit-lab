@@ -24,11 +24,14 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://keyanbaitian6-cell.github.io/tcg-profit-lab/assets/ogp-psa.jpg">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="./assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./css/style.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Plus+Jakarta+Sans:wght@600..700&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Plus+Jakarta+Sans:wght@600..700&display=swap"></noscript>
+  <link rel="modulepreload" href="./js/page-psa.js">
+  <link rel="modulepreload" href="./js/calculators.js">
+  <link rel="modulepreload" href="./js/common.js">
+  <link rel="modulepreload" href="./js/monetization.js">
+  <!-- 計算の準備ができてから最初の描画をする。結果があとから差し込まれて画面がずれるのを防ぐ -->
+  <script type="module" blocking="render" src="./js/page-psa.js"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -73,7 +76,7 @@
         "name": "PSA10の取得率は何%で計算すればよいですか？",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "カードの種類と状態で大きく変わるため、決まった数字はありません。同じカードの鑑定枚数とPSA10の枚数は、PSA公式サイトのPopulation Reportで確認できます。中央のずれ・角の白かけ・表面の傷があるカードは、それより低めに見積もってください。"
+          "text": "カードの種類と状態で大きく変わるため、決まった数字はありません。同じカードの鑑定枚数とPSA10の枚数は、PSA公式サイトのPopulation Reportで確認でき、「同じカードの鑑定枚数から計算する」に入れると確率に反映します。中央のずれ・角の白かけ・表面の傷があるカードは、それより低めに見積もってください。"
         }
       },
       {
@@ -118,12 +121,12 @@
 </head>
 <body>
   <a class="skip-link" href="#main">本文へ移動</a>
-  <div id="prDisclosureBar" class="pr-bar" hidden>
+  <aside id="prDisclosureBar" class="pr-bar" aria-label="広告についての表示">
     <div class="container pr-bar-inner">
       <span class="pr-tag">PR</span>
       <span>当サイトはアフィリエイト広告を含みます。広告の有無で計算結果は変わりません。</span>
     </div>
-  </div>
+  </aside>
 
   <header class="site-header">
     <div class="container header-top">
@@ -186,8 +189,29 @@
             <label class="field-label" for="probPsa10">PSA10になる確率の見込み</label>
             <span id="probPsa10Label" class="range-value">70%</span>
           </div>
-          <input id="probPsa10" class="range-control" type="range" min="0" max="100" step="5" value="70">
+          <input id="probPsa10" class="range-control" type="range" min="0" max="100" step="1" value="70">
           <div id="probBreakdownLabel" class="kpi-meta"></div>
+          <details class="inline-helper">
+            <summary>同じカードの鑑定枚数から計算する</summary>
+            <div class="field-row-2">
+              <div class="field">
+                <label class="field-label" for="popPsa10">PSA10の枚数</label>
+                <div class="input-box">
+                  <input id="popPsa10" class="input-control has-suffix num" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder="例：8200">
+                  <span class="input-suffix">枚</span>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="popTotal">鑑定枚数の合計</label>
+                <div class="input-box">
+                  <input id="popTotal" class="input-control has-suffix num" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder="例：10000">
+                  <span class="input-suffix">枚</span>
+                </div>
+              </div>
+            </div>
+            <p id="popResult" class="kpi-meta" role="status"></p>
+            <p class="kpi-meta">枚数は、PSA公式サイトのPopulation Reportで確認できます。状態のよいカードを選んで出した人が多いため、手元のカードは低めに見積もるのが安全です。</p>
+          </details>
         </div>
 
         <details class="settings-accordion" data-open-on-desktop>
@@ -311,13 +335,13 @@
           </div>
         </div>
 
-        <div id="psaRecBox" class="rec-box"></div>
-
         <div class="action-row">
           <a id="psaShareBtn" class="btn btn-secondary btn-sm" href="#" target="_blank" rel="noopener noreferrer">Xでシェア</a>
           <button id="psaCopyBtn" class="btn btn-secondary btn-sm" type="button">結果とリンクをコピー</button>
           <span id="psaCopyToast" class="copy-toast" role="status"></span>
         </div>
+
+        <div id="psaRecBox" class="rec-box"></div>
       </section>
     </div>
 
@@ -382,7 +406,7 @@
         </details>
         <details class="faq-item">
           <summary>PSA10の取得率は何%で計算すればよいですか？</summary>
-          <p>カードの種類と状態で大きく変わるため、決まった数字はありません。同じカードの鑑定枚数とPSA10の枚数は、PSA公式サイトのPopulation Reportで確認できます。中央のずれ・角の白かけ・表面の傷があるカードは、それより低めに見積もってください。</p>
+          <p>カードの種類と状態で大きく変わるため、決まった数字はありません。同じカードの鑑定枚数とPSA10の枚数は、PSA公式サイトのPopulation Reportで確認でき、「同じカードの鑑定枚数から計算する」に入れると確率に反映します。中央のずれ・角の白かけ・表面の傷があるカードは、それより低めに見積もってください。</p>
         </details>
         <details class="faq-item">
           <summary>PSA9だと赤字になりますか？</summary>
@@ -462,11 +486,10 @@
       </div>
       <div class="footer-bottom">
         <span>© <span data-site-operator>トレカ損益ラボ運営</span></span>
-        <span>最終更新 <span data-site-updated>2026-12-23</span></span>
+        <span>最終更新 <span data-site-updated>2026-12-24</span></span>
       </div>
     </div>
   </footer>
 
-  <script type="module" src="./js/page-psa.js"></script>
 </body>
 </html>

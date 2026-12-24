@@ -71,10 +71,17 @@ for (const [file, path] of Object.entries(PAGES)) {
   });
 
   test(`${file}: PR表記の置き場所と、運営者情報・プライバシーへのリンクがある`, () => {
-    assert.match(html, /id="prDisclosureBar"/);
+    // JavaScriptの読み込みを待たずに見えるよう、最初から出しておく
+    assert.match(html, /<aside id="prDisclosureBar"[^>]*>/);
+    assert.doesNotMatch(html, /<aside id="prDisclosureBar"[^>]*\shidden/);
     assert.match(html, /href="[^"]*privacy\.html"/);
     assert.match(html, /href="[^"]*about\.html"/);
     assert.match(html, /data-contact-link/);
+  });
+
+  test(`${file}: 文字の表示に外部のフォントを読み込まない`, () => {
+    assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)\.com/);
+    assert.match(html, /<link rel="preload" href="\.\/assets\/fonts\/[^"]+\.woff2" as="font"/);
   });
 
   test(`${file}: 改定前の料金や日付が残っていない`, () => {
@@ -95,6 +102,21 @@ for (const file of Object.keys(TOOL_PAGES)) {
       faq.mainEntity.map((q) => [plain(q.name), plain(q.acceptedAnswer.text)]),
       visible.map(([, q, a]) => [plain(q), plain(a)])
     );
+  });
+}
+
+for (const file of Object.keys(TOOL_PAGES)) {
+  test(`${file}: 使うJavaScriptをすべて先読みし、準備ができてから描画する`, () => {
+    const html = read(file);
+    const [, tag, body] = html.match(/<script (type="module"[^>]*)>([\s\S]*?)<\/script>/);
+    assert.match(tag, /blocking="render"/);
+    const entry = `${tag} ${body}`.match(/\.\/js\/([\w-]+\.js)/)[1];
+    const needed = new Set([entry]);
+    for (const name of needed) {
+      for (const [, dep] of read(`js/${name}`).matchAll(/from '\.\/([\w-]+\.js)'/g)) needed.add(dep);
+    }
+    const preloaded = [...html.matchAll(/<link rel="modulepreload" href="\.\/js\/([\w-]+\.js)">/g)].map((m) => m[1]);
+    assert.deepEqual(preloaded.sort(), [...needed].sort());
   });
 }
 

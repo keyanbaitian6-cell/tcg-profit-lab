@@ -24,11 +24,19 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://keyanbaitian6-cell.github.io/tcg-profit-lab/assets/ogp.jpg">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="./assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./css/style.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Plus+Jakarta+Sans:wght@600..700&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400..700&family=Plus+Jakarta+Sans:wght@600..700&display=swap"></noscript>
+  <link rel="modulepreload" href="./js/page-sell-compare.js">
+  <link rel="modulepreload" href="./js/calculators.js">
+  <link rel="modulepreload" href="./js/common.js">
+  <link rel="modulepreload" href="./js/monetization.js">
+  <link rel="modulepreload" href="./js/market-data.js">
+  <link rel="modulepreload" href="./js/box-catalog.js">
+  <!-- 計算の準備ができてから最初の描画をする。結果があとから差し込まれて画面がずれるのを防ぐ -->
+  <script type="module" blocking="render">
+    import { initSellComparePage } from './js/page-sell-compare.js';
+    initSellComparePage('home');
+  </script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -90,12 +98,12 @@
 </head>
 <body>
   <a class="skip-link" href="#main">本文へ移動</a>
-  <div id="prDisclosureBar" class="pr-bar" hidden>
+  <aside id="prDisclosureBar" class="pr-bar" aria-label="広告についての表示">
     <div class="container pr-bar-inner">
       <span class="pr-tag">PR</span>
       <span>当サイトはアフィリエイト広告を含みます。広告の有無で計算結果は変わりません。</span>
     </div>
-  </div>
+  </aside>
 
   <header class="site-header">
     <div class="container header-top">
@@ -222,7 +230,7 @@
 
             <div class="field-row-2">
               <div class="field">
-                <label class="field-label" for="buybackCost">買取にかかる費用 <span class="field-hint">交通費など</span></label>
+                <label class="field-label" for="buybackCost">買取の費用 <span class="field-hint">交通費など</span></label>
                 <div class="input-box">
                   <input id="buybackCost" class="input-control has-suffix num" type="number" inputmode="numeric" min="0" step="50" value="" placeholder="0">
                   <span class="input-suffix">円</span>
@@ -239,7 +247,7 @@
 
             <div class="field">
               <div class="range-header">
-                <label class="field-label" for="effortCost">出品・発送の手間を金額にすると</label>
+                <label class="field-label" for="effortCost">出品・発送の手間代</label>
                 <span id="effortCostLabel" class="range-value">0円（考慮しない）</span>
               </div>
               <input id="effortCost" class="range-control" type="range" min="0" max="2000" step="100" value="0">
@@ -317,13 +325,13 @@
           </div>
         </div>
 
-        <div id="sellRecBox" class="rec-box"></div>
-
         <div class="action-row">
           <a id="sellShareBtn" class="btn btn-secondary btn-sm" href="#" target="_blank" rel="noopener noreferrer">Xでシェア</a>
           <button id="sellCopyBtn" class="btn btn-secondary btn-sm" type="button">結果とリンクをコピー</button>
           <span id="sellCopyToast" class="copy-toast" role="status"></span>
         </div>
+
+        <div id="sellRecBox" class="rec-box"></div>
       </section>
     </div>
 
@@ -467,14 +475,10 @@
       </div>
       <div class="footer-bottom">
         <span>© <span data-site-operator>トレカ損益ラボ運営</span></span>
-        <span><span data-market-update hidden>BOX買取相場の更新日 <time data-market-as-of></time>・</span>最終更新 <span data-site-updated>2026-12-23</span></span>
+        <span><span data-market-update hidden>BOX買取相場の更新日 <time data-market-as-of></time>・</span>最終更新 <span data-site-updated>2026-12-24</span></span>
       </div>
     </div>
   </footer>
 
-  <script type="module">
-    import { initSellComparePage } from './js/page-sell-compare.js';
-    initSellComparePage('home');
-  </script>
 </body>
 </html>

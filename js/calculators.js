@@ -558,7 +558,8 @@ export function calculatePsaSimulation(input) {
     requiredPsa10Rate = Math.min(100, Math.max(0, ratio * 100));
   }
 
-  const sensitivityRates = [40, 50, 60, 70, 80, 90];
+  // 選んでいる確率が区切りの間にあるときは、その行も足して「現在」を必ず見せる
+  const sensitivityRates = [...new Set([40, 50, 60, 70, 80, 90, probPsa10])].sort((a, b) => a - b);
   const sensitivityTable = sensitivityRates.map((rate) => {
     const r10 = rate / 100;
     const rNon10 = 1 - r10;
@@ -872,6 +873,14 @@ export const PORTFOLIO_CATEGORIES = {
 /** 「現在相場」に入れた金額の種類。買取価格はそのまま手取り、フリマ価格は手数料と送料を引いて手取りにする */
 export const PRICE_BASIS_LABELS = { buyback: '買取', flea: 'フリマ' };
 
+/** 鑑定枚数の実績（PSA10の枚数 ÷ 合計）から取得率（整数%）を出す。計算できない組み合わせは null */
+export function psa10RateFromPopulation(psa10Count, totalCount) {
+  const psa10 = Number(psa10Count);
+  const total = Number(totalCount);
+  if (!Number.isFinite(psa10) || !Number.isFinite(total) || total <= 0 || psa10 < 0 || psa10 > total) return null;
+  return Math.floor((psa10 / total) * 100);
+}
+
 /**
  * ツール4: ポートフォリオ資産・含み損益・手取り換算計算
  */
@@ -958,20 +967,23 @@ export function calculatePortfolioSummary(items) {
 
 const CSV_FORMULA_START = /^[=+\-@\t\r]/;
 
+function escapeCsvCell(val) {
+  let str = String(val ?? '');
+  // 「=」「@」等で始まる文字列をExcelが数式として実行しないよう、先頭に ' を付ける
+  if (typeof val === 'string' && CSV_FORMULA_START.test(str)) str = `'${str}`;
+  return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
+
+function unescapeCsvText(value) {
+  const raw = String(value ?? '').trim();
+  return raw.startsWith("'") && CSV_FORMULA_START.test(raw.slice(1)) ? raw.slice(1) : raw;
+}
+
 /**
  * ポートフォリオCSV出力（Excel文字化け対策UTF-8 BOM対応用データ生成）
  */
 export function portfolioToCsv(items) {
   const headers = ['商品名', 'カテゴリ', '状態', '数量', '購入単価', '現在相場', 'メモ', '相場の基準'];
-  const escapeCell = (val) => {
-    let str = String(val ?? '');
-    // 「=」「@」等で始まる文字列をExcelが数式として実行しないよう、先頭に ' を付ける
-    if (typeof val === 'string' && CSV_FORMULA_START.test(str)) str = `'${str}`;
-    if (/[",\n\r]/.test(str)) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  };
   const rows = (items || []).map((item) => [
     item.name || '',
     PORTFOLIO_CATEGORIES[item.category]?.label || PORTFOLIO_CATEGORIES.box.label,
@@ -981,7 +993,7 @@ export function portfolioToCsv(items) {
     Number(item.currentPrice ?? 0),
     item.note || '',
     PRICE_BASIS_LABELS[item.priceBasis] || PRICE_BASIS_LABELS.flea,
-  ].map(escapeCell).join(','));
+  ].map(escapeCsvCell).join(','));
 
   return [headers.join(','), ...rows].join('\r\n');
 }
@@ -1109,10 +1121,7 @@ export function parsePortfolioCsv(csvText) {
   const isBuybackPriceColumn = header[columns.currentPrice] === '参考高値(単価)';
 
   return (hasHeader ? rows.slice(1) : rows).map((cols, idx) => {
-    const text = (key) => {
-      const raw = String(cols[columns[key]] ?? '').trim();
-      return raw.startsWith("'") && CSV_FORMULA_START.test(raw.slice(1)) ? raw.slice(1) : raw;
-    };
+    const text = (key) => unescapeCsvText(cols[columns[key]]);
     const number = (key) => parseLooseNumber(cols[columns[key]]) ?? 0;
     return {
       id: `imp_${Date.now()}_${idx}`,
@@ -1135,4 +1144,151 @@ export function mergePortfolioItems(current, incoming) {
   const seen = new Set(current.map(keyOf));
   const added = incoming.filter((item) => !seen.has(keyOf(item)));
   return { items: [...added, ...current], added: added.length, skipped: incoming.length - added.length };
+}
+
+/* ---------- 売却の記録（確定した損益） ---------- */
+
+/** 売った先。買取店とその他は手数料0円、フリマは各サービスの料率で手数料を見積もる */
+export const SALE_CHANNELS = [
+  { id: 'buyback', name: '買取店' },
+  ...PLATFORM_PRESETS.map(({ id, name }) => ({ id, name })),
+  { id: 'other', name: 'その他' },
+];
+
+const saleChannelName = (id) => SALE_CHANNELS.find((c) => c.id === id)?.name ?? 'その他';
+
+/** 「2026-12-24」「2026/12/4」「2026年12月4日」を YYYY-MM-DD にする。実在しない日付は空文字 */
+export function normalizeDate(value) {
+  const m = String(value ?? '')
+    .normalize('NFKC')
+    .trim()
+    .match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?$/);
+  if (!m) return '';
+  const [year, month, day] = m.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return '';
+  return `${m[1]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/** 売った先に合わせて、手数料と送料の合計を見積もる（1点ずつ売った前提。手数料の切り捨ても1点ごと） */
+export function estimateSaleCosts({ channel, sellPrice, quantity, category }) {
+  const platform = PLATFORM_PRESETS.find((p) => p.id === channel);
+  if (!platform) return { fee: 0, shipping: 0 };
+  const qty = Math.max(1, Math.round(clampNumber(quantity, 1, 9999)));
+  const shippingPerUnit = (PORTFOLIO_CATEGORIES[category] || PORTFOLIO_CATEGORIES.box).defaultShipping;
+  return {
+    fee: calcPlatformFee(clampYen(sellPrice), platform.feeRate, platform.feeModel) * qty,
+    shipping: shippingPerUnit * qty,
+  };
+}
+
+/** 売却1件の値を整え、売上・手取り・利益を付ける */
+export function calculateSale(sale) {
+  const quantity = Math.max(1, Math.round(clampNumber(sale.quantity, 1, 9999)));
+  const sellPrice = clampYen(sale.sellPrice);
+  const buyPrice = clampYen(sale.buyPrice);
+  const fee = clampYen(sale.fee);
+  const shipping = clampYen(sale.shipping);
+  const revenue = sellPrice * quantity;
+  const costBasis = buyPrice * quantity;
+  const net = revenue - fee - shipping;
+  return {
+    ...sale,
+    soldOn: normalizeDate(sale.soldOn),
+    category: PORTFOLIO_CATEGORIES[sale.category] ? sale.category : 'box',
+    channel: SALE_CHANNELS.some((c) => c.id === sale.channel) ? sale.channel : 'other',
+    channelName: saleChannelName(sale.channel),
+    quantity,
+    sellPrice,
+    buyPrice,
+    fee,
+    shipping,
+    revenue,
+    costBasis,
+    net,
+    profit: net - costBasis,
+  };
+}
+
+/** 売却の記録を年（1月〜12月）で集計する。year が空なら全期間 */
+export function summarizeSales(sales, year = '') {
+  const all = (Array.isArray(sales) ? sales : []).map(calculateSale);
+  const years = [...new Set(all.map((s) => s.soldOn.slice(0, 4)).filter(Boolean))].sort().reverse();
+  const rows = all
+    .filter((s) => !year || s.soldOn.startsWith(`${year}-`))
+    .sort((a, b) => b.soldOn.localeCompare(a.soldOn));
+  const total = (key) => rows.reduce((sum, row) => sum + row[key], 0);
+  return {
+    rows,
+    years,
+    quantity: total('quantity'),
+    revenue: total('revenue'),
+    sellingCosts: total('fee') + total('shipping'),
+    costBasis: total('costBasis'),
+    net: total('net'),
+    profit: total('profit'),
+  };
+}
+
+const SALES_CSV_HEADERS = [
+  '売却日', '商品名', 'カテゴリ', '状態', '数量', '売った先', '売値(1点)', '売上合計', '手数料', '送料・梱包',
+  '手取り', '取得単価', '取得費合計', '利益', 'メモ',
+];
+
+/** 売却の記録をCSVにする（年ごとの控え・確定申告の整理用）。日付の古い順 */
+export function salesToCsv(sales, year = '') {
+  const rows = summarizeSales(sales, year).rows.reverse().map((s) =>
+    [
+      s.soldOn, s.name || '', PORTFOLIO_CATEGORIES[s.category].label, s.condition || '', s.quantity, s.channelName,
+      s.sellPrice, s.revenue, s.fee, s.shipping, s.net, s.buyPrice, s.costBasis, s.profit, s.note || '',
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  return [SALES_CSV_HEADERS.join(','), ...rows].join('\r\n');
+}
+
+function readSalesCsv(csvText) {
+  const rows = splitCsvRows(String(csvText || '').replace(/^\uFEFF/, '').trim());
+  const header = (rows[0] || []).map((c) => c.normalize('NFKC').trim());
+  const isSales = ['売却日', '商品名', '売値(1点)'].every((h) => header.includes(h));
+  return { rows, header, isSales };
+}
+
+/** 保有リストではなく、売却の記録のCSVかどうか */
+export function isSalesCsv(csvText) {
+  return readSalesCsv(csvText).isSales;
+}
+
+/** 売却の記録のCSVを読む。売上・手取り・利益の列は計算し直すので読まない */
+export function parseSalesCsv(csvText) {
+  const { rows, header, isSales } = readSalesCsv(csvText);
+  if (!isSales) return [];
+  const cell = (cols, name) => unescapeCsvText(cols[header.indexOf(name)]);
+  const number = (cols, name) => parseLooseNumber(cell(cols, name)) ?? 0;
+  return rows
+    .slice(1)
+    .map((cols) => ({
+      soldOn: normalizeDate(cell(cols, '売却日')),
+      name: cell(cols, '商品名'),
+      category: CATEGORY_ALIASES[cell(cols, 'カテゴリ').normalize('NFKC')] || 'box',
+      condition: cell(cols, '状態'),
+      quantity: Math.max(1, Math.round(clampNumber(number(cols, '数量'), 1, 9999))),
+      channel: SALE_CHANNELS.find((c) => c.name === cell(cols, '売った先'))?.id ?? 'other',
+      sellPrice: clampYen(number(cols, '売値(1点)')),
+      fee: clampYen(number(cols, '手数料')),
+      shipping: clampYen(number(cols, '送料・梱包')),
+      buyPrice: clampYen(number(cols, '取得単価')),
+      note: cell(cols, 'メモ'),
+    }))
+    .filter((sale) => sale.name && sale.soldOn);
+}
+
+/** 売却の記録へ追加する。内容がまったく同じ行は二重登録になるため除く */
+export function mergeSales(current, incoming) {
+  const keyOf = (s) =>
+    [s.soldOn, s.name, s.category, s.condition || '', s.quantity, s.channel, s.sellPrice, s.fee, s.shipping, s.buyPrice, s.note || ''].join('\u0000');
+  const seen = new Set(current.map(keyOf));
+  const added = incoming.filter((sale) => !seen.has(keyOf(sale)));
+  return { sales: [...added, ...current], added: added.length, skipped: incoming.length - added.length };
 }
