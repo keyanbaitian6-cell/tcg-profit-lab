@@ -51,16 +51,16 @@ const amazonSearch = (keyword) => `https://www.amazon.co.jp/s?k=${encodeURICompo
 export const AMAZON_ITEMS = {
   boxCase: { name: '未開封BOX用ケース', icon: 'box', url: amazonProduct('B0BS226SYW') }, // RIMINA レギュラーBOX用
   boxCaseHalf: { name: '小さいBOX用のケース', icon: 'box', url: amazonSearch('RIMINA ポケカ BOXローダー ハーフサイズ') },
-  magnetLoader: { name: 'マグネットローダー', icon: 'magnet', url: amazonProduct('B09N96XZMN') }, // EOMMOE 35pt
+  magnetLoader: { name: 'マグネットローダー 35pt', icon: 'magnet', url: amazonProduct('B09N96XZMN') }, // EOMMOE
   bubbleWrap: { name: '緩衝材（プチプチ）', icon: 'bubble', url: amazonSearch('プチプチ 緩衝材 ロール 幅30cm') },
-  carton: { name: '段ボール箱', icon: 'carton', url: amazonSearch('段ボール 60サイズ 宅配用 10枚') },
+  carton: { name: '段ボール箱（60サイズ）', icon: 'carton', url: amazonSearch('段ボール 60サイズ 宅配用 10枚') },
   softSleeve: { name: '透明ソフトスリーブ', icon: 'sleeve', url: amazonSearch('Ultra PRO ソフトスリーブ トレカ 透明 100枚') },
   topLoader: { name: 'トップローダー', icon: 'toploader', url: amazonSearch('トップローダー トレカ 35pt 硬質ケース') },
   oppBag: { name: 'テープ付きOPP袋', icon: 'bag', url: amazonSearch('OPP袋 テープ付き トレカ') },
   cardSaver: { name: 'カードセイバー1', icon: 'holder', url: amazonSearch('カードセイバー1 PSA 50枚') },
   slabSleeve: { name: '鑑定ケース用スリーブ', icon: 'slab', url: amazonSearch('PSA 鑑定ケース用 スリーブ') },
   slabStorage: { name: '鑑定品の収納ケース', icon: 'case', url: amazonSearch('PSA 収納 アタッシュケース 3列 105枚') },
-  dryBox: { name: 'トレカドライボックス', icon: 'dry', url: amazonSearch('ナカバヤシ トレカドライボックス 27L TKB-27L') },
+  dryBox: { name: 'ドライボックス', icon: 'dry', url: amazonSearch('ナカバヤシ トレカドライボックス 27L TKB-27L') },
 };
 
 /**
@@ -71,21 +71,21 @@ export const AMAZON_ITEMS = {
 export const AMAZON_KITS = {
   // 売却比較：計算結果の下（売るものの種類ごと）
   shipBox: [
-    { item: 'bubbleWrap', note: '送るときに、角とシュリンクを守る' },
-    { item: 'boxCase', note: '売るまでの保管に。拡張パックなどのBOX用' },
+    { item: 'bubbleWrap', note: '角とシュリンクを守る' },
+    { item: 'boxCase', note: '拡張パックなどのBOX用' },
   ],
   shipSingle: [
-    { item: 'topLoader', note: 'スリーブごと入れて、折れを防ぐ' },
-    { item: 'oppBag', note: '水ぬれと、ケースからの飛び出しを防ぐ' },
-    { item: 'magnetLoader', note: '高額なカードの保管に。35ptの厚さまで' },
+    { item: 'topLoader', note: '折れを防ぐ硬いケース' },
+    { item: 'oppBag', note: '水ぬれと飛び出しを防ぐ' },
+    { item: 'magnetLoader', note: '高額なカードの保管に' },
   ],
   shipPsa: [
-    { item: 'slabSleeve', note: '鑑定ケースのすり傷を防ぐ' },
-    { item: 'bubbleWrap', note: '割れを防ぐ。ネコポスは厚さ3cmまで' },
+    { item: 'slabSleeve', note: 'ケースのすり傷を防ぐ' },
+    { item: 'bubbleWrap', note: '包んで、角の割れを防ぐ' },
   ],
   shipBulk: [
-    { item: 'carton', note: '縦・横・高さの合計60cmまでが60サイズ' },
-    { item: 'bubbleWrap', note: '箱の中でBOXが動かないように、すき間を埋める' },
+    { item: 'carton', note: '3辺の合計が60cmまで' },
+    { item: 'bubbleWrap', note: '箱の中のすき間を埋める' },
   ],
 
   // トップ：発送と保管に使うもの
@@ -98,51 +98,51 @@ export const AMAZON_KITS = {
 
   // 売却比較：梱包のしかた
   packBox: [
-    { item: 'bubbleWrap', note: '薄めだと専用箱に収まりやすい' },
+    { item: 'bubbleWrap', note: '薄めが専用箱に入りやすい' },
     { item: 'carton', note: '2箱以上をまとめて送るとき' },
   ],
   packSingle: [
     { item: 'softSleeve', note: '1枚ずつ入れる' },
     { item: 'topLoader', note: 'スリーブごと入る35ptが目安' },
-    { item: 'oppBag', note: 'トップローダーが入る大きさを選ぶ' },
+    { item: 'oppBag', note: 'トップローダーが入る大きさ' },
   ],
   packPsa: [
     { item: 'slabSleeve', note: '鑑定会社に合う大きさを選ぶ' },
-    { item: 'bubbleWrap', note: '角が割れやすいので、端まで包む' },
+    { item: 'bubbleWrap', note: '割れやすい角まで包む' },
   ],
 
   // PSA：提出の準備（結果の下と記事）、戻ってきたあとの保管
   psaSubmit: [
-    { item: 'softSleeve', note: '両面透明・一重・縦入れのものを使う' },
-    { item: 'cardSaver', note: 'スリーブごと入れて提出する、半硬質のホルダー' },
+    { item: 'softSleeve', note: '両面透明で縦入れのもの' },
+    { item: 'cardSaver', note: 'スリーブごと入れる' },
   ],
   psaPacking: [
-    { item: 'softSleeve', note: '両面透明・一重・縦入れのものを使う' },
-    { item: 'cardSaver', note: 'スリーブごと入れる、半硬質のホルダー' },
-    { item: 'bubbleWrap', note: '厚紙ではさんだカードを包み、箱のすき間を埋める' },
+    { item: 'softSleeve', note: '両面透明・一重・縦入れのもの' },
+    { item: 'cardSaver', note: 'スリーブごと入れる' },
+    { item: 'bubbleWrap', note: '箱のすき間を埋める' },
   ],
   psaReturned: [
-    { item: 'slabSleeve', note: '鑑定ケースのすり傷を防ぐ' },
-    { item: 'slabStorage', note: '枚数が増えたら、立ててまとめて保管' },
+    { item: 'slabSleeve', note: 'ケースのすり傷を防ぐ' },
+    { item: 'slabStorage', note: '立てて保管できる' },
   ],
 
   // オリパ：当たったカードの保護（結果の下と記事）
-  oripaHit: [{ item: 'magnetLoader', note: '売るか鑑定に出すかを決めるまでの保管に' }],
+  oripaHit: [{ item: 'magnetLoader', note: '売るまでの保管に' }],
   oripaProtect: [
     { item: 'softSleeve', note: '引いたらすぐに入れる' },
-    { item: 'magnetLoader', note: '高額なカードの保管に。35ptの厚さまで' },
+    { item: 'magnetLoader', note: '高額なカードの保管に' },
   ],
 
   // BOX管理：保有リストの下（種類ごと）と記事
-  storeBox: [{ item: 'boxCase', note: '角とシュリンクを守る。拡張パックなどのBOX用' }],
-  storePsa: [{ item: 'slabStorage', note: '鑑定品を立ててまとめて保管' }],
-  storeSingle: [{ item: 'magnetLoader', note: '高額なカードの保管に。35ptの厚さまで' }],
-  storeAll: [{ item: 'dryBox', note: '湿度計と、くり返し使える乾燥剤つき' }],
+  storeBox: [{ item: 'boxCase', note: '拡張パックなどのBOX用' }],
+  storePsa: [{ item: 'slabStorage', note: '立てて保管できる' }],
+  storeSingle: [{ item: 'magnetLoader', note: '高額なカードの保管に' }],
+  storeAll: [{ item: 'dryBox', note: '湿度計と乾燥剤つき' }],
   storage: [
-    { item: 'boxCase', note: '拡張パックなどの大きいBOX用。内寸139×144×40mm' },
-    { item: 'boxCaseHalf', note: 'ハイクラスパックなどの小さいBOX用。買う前に実物を測る' },
-    { item: 'dryBox', note: '湿度計と、くり返し使える乾燥剤つき。内寸250×410×235mm' },
-    { item: 'slabStorage', note: '鑑定品を立ててまとめて保管' },
+    { item: 'boxCase', note: 'レギュラーBOX用。内寸139×144×40mm' },
+    { item: 'boxCaseHalf', note: 'ハイクラスパックなどに。買う前に実物を測る' },
+    { item: 'dryBox', note: '湿度計と乾燥剤つき。内寸250×410×235mm' },
+    { item: 'slabStorage', note: '立てて保管できる' },
   ],
 };
 
@@ -159,9 +159,9 @@ export function getAmazonBoxPrice(boxName) {
   const prefix = /ポケモンカード|カードゲーム/.test(name) ? '' : 'ポケモンカードゲーム ';
   const suffix = /BOX|ボックス/.test(name) ? '' : ' BOX';
   return {
-    name: `${name}の出品価格`,
+    name,
     icon: 'tag',
-    note: '売値の参考に。売れた価格ではありません',
+    note: '出品価格を見る。売れた価格とは違います',
     url: amazonSearch(`${prefix}${name}${suffix}`),
   };
 }

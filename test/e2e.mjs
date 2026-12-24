@@ -211,6 +211,7 @@ check('売却比較: 参考価格のあいだは勝敗を断定せず、売値�
     assert.equal(await page.locator('#sellRecBox .rec-item').count(), 1);
     const priceLink = new URL(await page.locator('#sellRecBox .kit-item').first().getAttribute('href'));
     assert.equal(priceLink.searchParams.get('k'), 'ポケモンカードゲーム テラスタルフェスex BOX');
+    assert.match(await page.locator('#sellRecBox .kit-item').first().innerText(), /テラスタルフェスex[\s\S]*出品価格/);
     // 共有する文とリンクに、仮の金額を実際の売値のように載せない
     await page.locator('#sellCopyBtn').click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
