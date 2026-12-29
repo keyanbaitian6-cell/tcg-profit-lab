@@ -63,6 +63,10 @@ async function withPage(path, options, fn) {
     await context.route(/\/0\.gif\?a8mat=/, (route) =>
       route.fulfill({ contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAAAAACw=', 'base64') })
     );
+    // AdSenseのスクリプトは、外から読み込まず空の中身を返す
+    await context.route(/\/pagead\/js\/adsbygoogle\.js\?client=/, (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: '', headers: cors })
+    );
     await context.addInitScript((entries) => {
       if (window.sessionStorage.getItem('seeded')) return;
       window.sessionStorage.setItem('seeded', '1');

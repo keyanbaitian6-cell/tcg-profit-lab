@@ -87,6 +87,7 @@ npm run update-url -- https://あなたの公開URL
 
 1. **Google Search Console** にサイトURLを登録し、`sitemap.xml` を送信（検索インデックスを高速化）。
 2. `js/monetization.js` の `SITE_CONFIG.contactUrl` に Google フォーム等の問い合わせ先URL、`xHandle` に自分のXアカウントを設定（`privacy.html` に自動反映され、審査通過率が上がります）。
+   - 2026-12-29：審査用コードを7ページの `<head>` に、`ads.txt` を `keyanbaitian6-cell.github.io` リポジトリの一番上に入れました。審査が済んでも消さないでください。広告枠はまだオフです。
 3. **Google AdSense** の審査を通過したら、`js/monetization.js` の `ADSENSE_CONFIG` で `enabled: true` にし、`clientId` と各 `slotId` を記入するだけで広告枠が自動で有効化されます。
    - ※ GitHub Pages の `*.github.io` サブドメインはAdSense審査で弾かれやすいため、AdSenseを本気で狙う段階になったら安価な独自ドメイン（年1,000円前後）を GitHub Pages や Vercel に紐付けるのがおすすめです（まずはASPアフィリエイトで無料ドメインのまま初収益を作ってからでもOK）。
 

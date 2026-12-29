@@ -197,10 +197,10 @@ function initAdSenseSlots() {
     return;
   }
 
-  if (!document.querySelector('script[data-adsense-loader]')) {
+  // 各ページの <head> に同じスクリプトがあるので、二重に読み込まない
+  if (!document.querySelector('script[src*="adsbygoogle.js"]')) {
     const script = document.createElement('script');
     script.async = true;
-    script.dataset.adsenseLoader = 'true';
     script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ADSENSE_CONFIG.clientId)}`;
     script.crossOrigin = 'anonymous';
     document.head.appendChild(script);

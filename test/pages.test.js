@@ -85,6 +85,12 @@ for (const [file, path] of Object.entries(PAGES)) {
     assert.match(html, /<link rel="preload" href="\.\/assets\/fonts\/[^"]+\.woff2" as="font"/);
   });
 
+  test(`${file}: AdSenseの審査用コードが <head> に1回だけある`, () => {
+    const code = 'pagead/js/adsbygoogle.js?client=ca-pub-8253695961010017';
+    assert.equal(html.split(code).length - 1, 1);
+    assert.ok(html.indexOf(code) < html.indexOf('</head>'));
+  });
+
   test(`${file}: 改定前の料金や日付が残っていない`, () => {
     assert.doesNotMatch(html, /2026年11月|5,980円|5980|楽天ROOM/);
   });
